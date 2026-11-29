@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ClipboardList, Copy, FilePlus2, Files, LayoutTempla
 import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, comparisons, countVariables, flagVariables, kinds, message, newQuestion, type Condition, type Exam, type Kind, type Project, type Question, type ScoringPolicy, type ScoringRule, type ScanSession, type Template } from './api';
+import { AnswerKeyImport } from './answerKeyImport';
 import { Designer, TemplateControls } from './designer';
 import '@radix-ui/themes/styles.css';
 import './style.css';
@@ -206,6 +207,10 @@ function ExamEditor({ exam, change }: { exam: Exam; change: (exam: Exam) => void
       </section>
     </div>
     <section><div className="section-heading"><h2>Questions</h2><span className="mono">{assigned} / {exam.total_score} pts</span></div>
+      <AnswerKeyImport exam={exam} onApply={questions => {
+        patch({ questions });
+        if (!question) select(questions[0]?.id);
+      }} />
       <div className="inline-row"><select aria-label="New question type" value={kind} onChange={event => setKind(event.target.value as Kind)}>
         {Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select><Button onClick={addQuestion}><Plus size={15} /> Add question</Button></div>
@@ -332,24 +337,28 @@ function ExamEditor({ exam, change }: { exam: Exam; change: (exam: Exam) => void
   </div>;
 }
 
-function ScanWorkspace({ projects, sessions, setSessions, active, setActive, perform, busy }: {
+function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSelectedExamId, active: selectedScan, setActive, perform, busy }: {
   projects: Project[]; sessions: ScanSession[]; setSessions: (sessions: ScanSession[]) => void;
+  selectedExamId: string; setSelectedExamId: (id: string) => void;
   active: ScanSession | undefined; setActive: (session: ScanSession | undefined) => void;
   perform: (action: () => Promise<void>) => void; busy: boolean;
 }) {
-  const [examId, setExamId] = useState(projects[0]?.exam.id ?? '');
+  const project = projects.find(item => item.exam.id === selectedExamId) ?? projects[0];
+  const examId = project?.exam.id ?? '';
+  const examSessions = sessions.filter(session => session.examination_id === examId);
+  const active = selectedScan?.examination_id === examId ? selectedScan : undefined;
   const [draftScores, setDraftScores] = useState<Record<string, string>>({});
   const [draftComments, setDraftComments] = useState<Record<string, string>>({});
+  const [draftBlankScores, setDraftBlankScores] = useState<Record<string, Record<number, string>>>({});
   const [candidateName, setCandidateName] = useState('');
   const [candidateId, setCandidateId] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'graded' | 'review'>('all');
   const [uploading, setUploading] = useState(false);
   useEffect(() => {
-    if (!examId && projects.length) setExamId(projects[0].exam.id);
-  }, [examId, projects]);
-  useEffect(() => {
     setDraftScores(Object.fromEntries(Object.entries(active?.manual_scores ?? {}).map(([id, score]) => [id, String(score)])));
     setDraftComments(Object.fromEntries(Object.entries(active?.manual_grades ?? {}).map(([id, grade]) => [id, grade.comment])));
+    setDraftBlankScores(Object.fromEntries(Object.entries(active?.manual_grades ?? {}).map(([id, grade]) =>
+      [id, Object.fromEntries(Object.entries(grade.blank_scores ?? {}).map(([index, score]) => [Number(index), String(score)]))])));
     setCandidateName(active?.candidate?.display_name ?? '');
     setCandidateId(active?.candidate?.external_id ?? '');
   }, [active]);
@@ -367,7 +376,6 @@ function ScanWorkspace({ projects, sessions, setSessions, active, setActive, per
       setSessions([session, ...sessions]);
     } finally { setUploading(false); }
   }
-  const project = projects.find(item => item.exam.id === active?.examination_id);
   const questionNumbers = new Map(project?.exam.questions.map((question, index) => [question.id, question.number || String(index + 1)]) ?? []);
   async function saveScores() {
     if (!active || !project) return;
@@ -375,10 +383,14 @@ function ScanWorkspace({ projects, sessions, setSessions, active, setActive, per
     for (const [questionId, value] of Object.entries(draftScores)) {
       if (value === '') continue;
       const question = project.exam.questions.find(item => item.id === questionId);
-      const score = Number(value);
+      const blankScores = Object.fromEntries(Object.entries(draftBlankScores[questionId] ?? {})
+        .filter(([, blankScore]) => blankScore !== '').map(([index, blankScore]) => [index, Number(blankScore)]));
+      const score = question?.kind === 'fill_blank'
+        ? Object.values(blankScores).reduce((total, blankScore) => total + blankScore, 0)
+        : Number(value);
       result = await api<ScanSession>(`/scans/${active.id}/grades/${questionId}`, 'PUT', {
         score, comment: draftComments[questionId] ?? '', status: 'complete',
-        blank_scores: question?.kind === 'fill_blank' ? {} : {}, graded_by: result.candidate.display_name || '',
+        blank_scores: blankScores, graded_by: result.candidate.display_name || '',
       });
     }
     setActive(result);
@@ -396,20 +408,29 @@ function ScanWorkspace({ projects, sessions, setSessions, active, setActive, per
   return <div className="scan-workspace">
     <section><h2>Import scan</h2>
       <div className="scan-upload">
-        <Field label="Examination"><select value={examId} onChange={event => setExamId(event.target.value)}>
+        <Field label="Examination"><select value={examId} disabled={busy || !examId} onChange={event => {
+          setSelectedExamId(event.target.value);
+          setActive(undefined);
+          setFilter('all');
+        }}>
+          {!examId && <option value="">No examinations</option>}
           {projects.map(item => <option key={item.exam.id} value={item.exam.id}>{item.exam.name}</option>)}
         </select></Field>
         <label className="upload-control"><Upload size={16} /> {uploading ? 'Processing…' : 'Choose PDF or image'}
-          <input type="file" accept="application/pdf,image/*" disabled={uploading || !projects.length}
-            onChange={event => { void upload(event.target.files?.[0]).catch(failure => window.alert(message(failure))); event.currentTarget.value = ''; }} />
+          <input type="file" accept="application/pdf,image/*" disabled={busy || !examId}
+            onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) perform(() => upload(file));
+            }} />
         </label>
         <span className="muted">PDF, PNG, JPEG, TIFF · up to 80 MB</span>
       </div>
     </section>
     <div className="grading-grid">
-      <section><div className="section-heading"><h2>Scan tasks</h2><span className="mono">{sessions.length}</span></div>
-        {!sessions.length && <p className="muted">No scans imported.</p>}
-        {sessions.map(session => <button type="button" className="scan-session" key={session.id}
+      <section><div className="section-heading"><h2>Scan tasks</h2><span className="mono">{examSessions.length}</span></div>
+        {!examSessions.length && <p className="muted">{busy ? 'Loading scans…' : project ? 'No scans imported for this examination.' : 'No examinations available.'}</p>}
+        {examSessions.map(session => <button type="button" className="scan-session" key={session.id} disabled={busy}
           aria-pressed={active?.id === session.id} onClick={() => perform(async () => setActive(await api<ScanSession>(`/scans/${session.id}`)))}>
           <strong>{session.original_filename}</strong><span>{session.status} · {session.pages.length} pages</span>
         </button>)}
@@ -419,17 +440,23 @@ function ScanWorkspace({ projects, sessions, setSessions, active, setActive, per
           <div className="section-heading"><div><h2>{active.original_filename}</h2><span className="muted">{active.status} · Total {active.total_score} pts</span></div></div>
           {active.errors.map((item, index) => <p role="alert" className="error" key={index}>{item}</p>)}
           <div className="page-status">{active.pages.map(page => <span key={page.page}>Page {page.page}: {page.status}{page.error ? ` · ${page.error}` : ''}</span>)}</div>
-          <h3>Objective answers</h3>
-          {active.answers.map(answer => <div className="answer-result" key={answer.question_id}>
-            <strong>Q{questionNumbers.get(answer.question_id) ?? answer.question_id}</strong>
-            <span>{answer.selected_options.join(', ') || 'No mark'} · {answer.status}</span>
-            <span>{Math.round(answer.confidence * 100)}% · {answer.score ?? 'Needs review'} pts</span>
-          </div>)}
-          <h3>Subjective grading</h3>
+          <details className="objective-section"><summary>Objective answers ({active.answers.length})</summary>
+            {active.answers.map(answer => <div className="answer-result" key={answer.question_id}>
+              <strong>Q{questionNumbers.get(answer.question_id) ?? answer.question_id}</strong>
+              <span>{answer.selected_options.join(', ') || 'No mark'} · {answer.status}</span>
+              <span>{Math.round(answer.confidence * 100)}% · {answer.score ?? 'Needs review'} pts</span>
+            </div>)}
+          </details>
+          <div className="grading-heading"><div><h3>Manual grading</h3>
+            <span className="muted">{Object.keys(active.manual_grades).length} / {Object.keys(active.subjective_crops).length} complete</span></div>
+            <label className="filter-control">Filter <select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
+              <option value="all">All</option><option value="pending">Pending</option><option value="graded">Graded</option><option value="review">Needs review</option>
+            </select></label>
+          </div>
           <div className="candidate-fields"><Field label="Candidate name"><input value={candidateName} onChange={event => setCandidateName(event.target.value)} /></Field>
             <Field label="Candidate ID"><input value={candidateId} onChange={event => setCandidateId(event.target.value)} /></Field>
-            <Button onClick={() => void perform(saveCandidate)}>Confirm identity</Button></div>
-          <div className="section-heading"><span>{Object.keys(active.manual_grades).length} / {Object.keys(active.subjective_crops).length} graded</span>
+            <Button disabled={busy} onClick={() => void perform(saveCandidate)}>Confirm identity</Button></div>
+          <div className="section-heading"><span>Answer regions</span>
             <Field label="Filter"><select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
               <option value="all">All</option><option value="pending">Pending</option><option value="graded">Graded</option><option value="review">Needs review</option>
             </select></Field></div>
@@ -441,9 +468,11 @@ function ScanWorkspace({ projects, sessions, setSessions, active, setActive, per
               <Field label="Score"><input aria-label={`Score for question ${questionNumbers.get(questionId) ?? questionId}`} type="number" min="0"
                 max={project.exam.questions.find(question => question.id === questionId)?.score ?? 10000} step="any"
                 value={draftScores[questionId] ?? ''} onChange={event => setDraftScores(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
-               {(project.exam.questions.find(question => question.id === questionId)?.kind === 'fill_blank') &&
+               {project.exam.questions.find(question => question.id === questionId)?.kind === 'fill_blank' &&
                 <div className="blank-score-list">{Array.from({ length: project.exam.questions.find(question => question.id === questionId)?.blanks ?? 1 }, (_, index) =>
-                  <span key={index}>Blank {index + 1}: {active.manual_grades[questionId]?.blank_scores[index] ?? 'not scored'} pts</span>)}</div>}
+                  <Field key={index} label={`Blank ${index + 1}`}><input aria-label={`Blank ${index + 1} score`} type="number" min="0" step="any"
+                    value={draftBlankScores[questionId]?.[index] ?? ''}
+                    onChange={event => setDraftBlankScores(current => ({ ...current, [questionId]: { ...current[questionId], [index]: event.target.value } }))} /></Field>)}</div>}
             </div>
             <Field label="Comment"><textarea value={draftComments[questionId] ?? ''} onChange={event => setDraftComments(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
             <small>Maximum {project.exam.questions.find(question => question.id === questionId)?.score ?? 0} points · revision {active.manual_grades[questionId]?.revision ?? 0} · {active.manual_grades[questionId]?.status ?? 'pending'}</small>
@@ -470,6 +499,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [scanSessions, setScanSessions] = useState<ScanSession[]>([]);
+  const [scanExamId, setScanExamId] = useState('');
   const [activeScan, setActiveScan] = useState<ScanSession>();
 
   async function refresh() {
@@ -518,7 +548,7 @@ function App() {
       <nav aria-label="Workspace">
         <button type="button" aria-current={screen === 'exams' ? 'page' : undefined} onClick={() => leave('exams')}><ClipboardList size={18} /> Examinations</button>
         <button type="button" aria-current={screen === 'templates' ? 'page' : undefined} onClick={() => leave('templates')}><LayoutTemplate size={18} /> Templates</button>
-        <button type="button" aria-current={screen === 'scans' ? 'page' : undefined} onClick={() => { setScreen('scans'); void perform(async () => setScanSessions(await api<ScanSession[]>('/scans'))); }}><ScanLine size={18} /> Scans & grading</button>
+        <button type="button" disabled={busy} aria-current={screen === 'scans' ? 'page' : undefined} onClick={() => { setScreen('scans'); void perform(async () => setScanSessions(await api<ScanSession[]>('/scans'))); }}><ScanLine size={18} /> Scans & grading</button>
         {project && <button type="button" aria-current={active ? 'page' : undefined} onClick={() => setScreen('editor')}><Files size={18} /> Current exam</button>}
       </nav>
     </aside><main>
@@ -560,6 +590,7 @@ function App() {
           </div>)}
         </section>}
         {screen === 'scans' && <ScanWorkspace projects={projects} sessions={scanSessions} setSessions={setScanSessions}
+          selectedExamId={scanExamId} setSelectedExamId={setScanExamId}
           active={activeScan} setActive={setActiveScan} perform={perform} busy={busy} />}
         {screen === 'templates' && <div className="editor-grid"><section className="record-section">
           <div className="section-heading"><h2>Saved templates</h2><span className="mono">{templates.length} saved</span></div>

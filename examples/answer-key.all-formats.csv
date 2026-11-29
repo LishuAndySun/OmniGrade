@@ -1,0 +1,14 @@
+question,answer,kind,score,blanks,title
+1,A,single_choice,2,,Pick the best option
+2,E,single_choice,2,,Options are inferred up to the answer letter
+3.,C,single_choice,2,,Numbering may end with a dot
+4,Y,single_choice,2,,Yes/no question
+5,N,single_choice,2,,Yes/no question
+6,A|C,multiple_choice,3,,Two correct answers
+7,A|B|D,multiple_choice,3,,Three correct answers
+8,"B,D",multiple_choice,3,,Quoted and comma separated
+9,C;D,multiple_choice,3,,Semicolon separated
+10,D|A,multiple_choice,3,,Order does not matter
+11,,fill_blank,6,3,Write one answer in each blank
+12,,short_answer,10,,Answer in two or three sentences
+13,,written,20,,"Show your reasoning for each part"

@@ -1,5 +1,72 @@
 import { expect, test } from '@playwright/test';
-import type { Project } from '../../src/api';
+import type { Project, ScanSession } from '../../src/api';
+
+test('shows only scans for the selected examination', async ({ page }) => {
+  const projects: Project[] = [];
+  for (const name of ['Scan exam A', 'Scan exam B', 'Scan exam without files']) {
+    const response = await page.request.post('/api/exams');
+    expect(response.ok()).toBeTruthy();
+    const project: Project = await response.json();
+    project.exam.name = name;
+    projects.push(project);
+  }
+  const scans = projects.slice(0, 2).map((project, index): ScanSession => ({
+    id: `scan-${index}`, examination_id: project.exam.id, original_filename: `answers-${index}.pdf`,
+    status: 'complete', pages: [], answers: [], subjective_crops: {}, manual_scores: {}, manual_grades: {},
+    grade_history: [], errors: [], total_score: 0, updated_at: '',
+    candidate: { candidate_id: null, external_id: null, display_name: '', source: 'unknown', status: 'unconfirmed', reviewed_by: null },
+  }));
+  await page.route('**/api/exams', route => route.fulfill({ json: projects }));
+  await page.route('**/api/scans', route => route.fulfill({ json: scans }));
+  for (const scan of scans) {
+    await page.route(`**/api/scans/${scan.id}`, route => route.fulfill({ json: scan }));
+  }
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Scans & grading' }).click();
+  const exam = page.getByLabel('Examination', { exact: true });
+  const scanA = page.getByRole('button', { name: /answers-0\.pdf/ });
+  const scanB = page.getByRole('button', { name: /answers-1\.pdf/ });
+  await expect(exam).toHaveValue(projects[0].exam.id);
+  await expect(scanB).toHaveCount(0);
+  await scanA.click();
+  await expect(page.getByRole('heading', { name: 'answers-0.pdf' })).toBeVisible();
+
+  await exam.selectOption(projects[1].exam.id);
+  await expect(scanA).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'answers-0.pdf' })).toHaveCount(0);
+  await scanB.click();
+  await expect(page.getByRole('heading', { name: 'answers-1.pdf' })).toBeVisible();
+
+  await exam.selectOption(projects[2].exam.id);
+  await expect(scanB).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Manual grading' })).toHaveCount(0);
+  await expect(page.getByText('No scans imported for this examination.')).toBeVisible();
+});
+
+test('imports objective questions from CSV into an empty examination', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New examination' }).click();
+  await page.getByLabel('Examination name').fill('CSV import exam');
+  await expect(page.getByRole('button', { name: 'Import answer key CSV' })).toBeEnabled();
+  await page.getByLabel('Answer key CSV').setInputFiles({
+    name: 'answer-key.csv', mimeType: 'text/csv', buffer: Buffer.from(
+      'question,answer,kind,score,blanks,title\n1,B,single_choice,2,,Pick one\n2,A|C,multiple_choice,3,,Pick two\n'
+      + '3,N,single_choice,2,,Yes or no\n4,,fill_blank,5,2,Fill both blanks\n'),
+  });
+  const preview = page.getByRole('table', { name: 'Answer key preview' });
+  await expect(preview.getByRole('row', { name: /2 Create multiple choice/i })).toContainText('A|C');
+  await expect(preview.getByRole('row', { name: /3 Create single choice/i })).toContainText('Y, N');
+  await expect(preview.getByRole('row', { name: /4 Create fill in the blank/i })).toContainText('2 blank(s) · 5 pt');
+  await page.getByRole('button', { name: 'Apply to draft' }).click();
+  await expect(page.getByLabel('Correct answer: B')).toBeChecked();
+
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^CSV import exam 4 question/ }).click();
+  await expect(page.getByLabel('Correct answer: B')).toBeChecked();
+});
 
 test('configures and persists a single-choice answer key', async ({ page }) => {
   await page.goto('/');

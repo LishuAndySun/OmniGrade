@@ -24,13 +24,34 @@ For frontend development, keep the backend running on port 8000 and run `npm run
 2. Open **Answer sheet designer**. Choose an orientation, columns, margins, and spacing. Drag a block to move it, or select it and drag the corner handle to resize it. The placement panel also accepts exact page and percentage values. Reset a manual block to let the engine place it automatically. Automatic blocks flow around manual placements and continue onto subsequent pages.
 3. Use **Preview** to see the rendered PDF page. Save the examination as a draft or mark it ready. Ready saves validate that the layout can render. Save template settings to the library to reuse them across examinations.
 4. Export PDF, JSON, or the ZIP bundle. Print the PDF on A4 at **Actual size / 100%** with automatic scaling disabled to preserve physical dimensions.
-5. Open **Scans & grading**, choose the examination, and import a PDF, PNG, JPEG, or TIFF scan. Each import creates a separate scan session. Pages are registered against the selected examination's existing layout markers; objective responses are measured from its bubble coordinates, and written responses are saved as page-specific crops. Review uncertain or unconfigured responses, enter subjective scores, then save grading.
+5. Open **Scans & grading** and choose the examination to see its scan files or import a PDF, PNG, JPEG, or TIFF scan. Switching examinations closes the open scan; saved grades are retained. Each import creates a separate scan session. Pages are registered against the selected examination's existing layout markers; objective responses are measured from its bubble coordinates, and written responses are saved as page-specific crops. Review uncertain or unconfigured responses, enter subjective scores, then save grading.
 
 Scan sessions and their scores are stored in the existing SQLite records collection. Original uploads, registered pages, and crops are kept beside the database in an `<database>_scans` directory. Image and PDF uploads are limited to 80 MB. For reliable registration, scan the unchanged A4 answer sheet at 100% scale with all four printed corner markers visible. Registration checks corner position, solid fill, and expected marker size before reading objective answers. A clearly marked set on a multiple-choice question is scored using its configured rules. Multiple marks on a single-choice question and picks with insufficient separation remain for review.
 
 Objective bubble detection uses the published [OMRKit 2.3.1](https://github.com/duhanguler/omr/tree/v2.3.1) hybrid detector (MIT, Duhan Guler and OMRKit Contributors). It reads the existing OmniGrade bubble centers and radii after page registration.
 
 To capture a local OMR audit, run `python -m tools.audit_omr --image <scan> --exam-id <id> --output <new-directory>`. The capture preserves the source image, marks the detected corners and sampled bubble regions, and records the detector version, per-option fill ratio, darkness, ink density, combined score, and review reasons. After updating the backend, install the current requirements and restart Uvicorn before importing the original file again. Existing sessions keep their saved recognition and grades.
+
+## Importing answer keys
+
+In **Examination editor → Questions**, choose **Import answer key CSV** to create questions and set answer keys in one import. **Example CSV** includes placeholder answers for the current choice questions, or sample rows that create questions if the exam has no choice questions. Replace the placeholders with the real key. The checked-in [answer-key.all-formats.csv](examples/answer-key.all-formats.csv) covers every supported row format, and [answer-key.example.csv](examples/answer-key.example.csv) matches the built-in practice exam.
+
+The file must be UTF-8 CSV. The first column is the question number (`question`, `题号`, or `number`). Optional columns are `answer`/`答案`, `kind`/`题型`, `score`/`分值`, `blanks`/`空数`, and `title`/`题目`. A trailing dot after the number is ignored. Quote fields that contain a comma or double quote.
+
+| Column | Meaning |
+| --- | --- |
+| `question` | Displayed question number. Missing numbers are created, existing numbers are updated. |
+| `answer` | Exact option label(s). One label for single choice; `\|`, `,`, `;`, `/`, `、`, or a space separate multiple-choice labels. Extra unnamed columns also carry answers (`11,A,C`). |
+| `kind` | `single_choice`, `multiple_choice`, `fill_blank`, `short_answer`, `written`, or the Chinese equivalents `单选`/`多选`/`填空`/`简答`/`综合`. Optional for choice rows, inferred from the answer. |
+| `score` | Maximum score, 0–10000. New questions default to 1 point. |
+| `blanks` | Number of scoreable blanks, 1–20, for fill-in questions only. |
+| `title` | Prompt shown in the grading workspace, up to 400 characters. |
+
+Objective rows fill in the answer. For a new number, one label creates a single-choice question, several labels create a multiple-choice question, and `Y`/`N` creates a yes/no question. Letter options default to `A–D` and extend up to the highest answer label, up to `L`. Custom option labels can only be imported onto existing questions. A `score` below an existing multiple-choice award is rejected so saved scoring rules stay valid.
+
+Subjective rows leave `answer` blank and name the type in `kind`, for example `11,,fill_blank,6,3,Write one answer in each blank`. Fill-in questions carry `blanks`; short-answer and written questions carry only `score` and `title`. Subjective rows update the score, blank count, and prompt of an existing question of the same type; they never clear an existing answer key. A `kind` that differs from an existing question retypes it only while that question has no answer key and no scoring rules yet, so `1,B,multiple_choice` can turn a blank placeholder into a scored question; once a key exists, clear it first. Retyping to a choice type needs an answer in the row, and retyping to a subjective type needs the answer cell blank.
+
+The preview lists each applied row, whether it creates or updates a question, the resulting options or blank count, points, and the key. It lists rejected rows by CSV line number. Select **Apply to draft** to apply the valid rows, then **Save draft** to persist the examination. Existing question types, options, and scoring rules are preserved. When a multiple-choice question has no policy, the exact answer set earns full points and all other responses earn zero. Imported keys do not rescore existing scan sessions.
 
 ## Multiple-choice scoring
 

@@ -102,6 +102,9 @@ class Question(Model):
         return self
 
 
+MAX_EXAM_QUESTIONS = 500
+
+
 class Exam(Model):
     id: str = Field(default_factory=new_id)
     name: str = Field(default='Untitled examination', min_length=1, max_length=120)
@@ -112,7 +115,7 @@ class Exam(Model):
     status: Literal['draft', 'ready'] = 'draft'
     fields: list[Label] = Field(default_factory=default_fields, max_length=24)
     sections: list[Label] = Field(default_factory=list, max_length=100)
-    questions: list[Question] = Field(default_factory=list, max_length=500)
+    questions: list[Question] = Field(default_factory=list, max_length=MAX_EXAM_QUESTIONS)
 
     @model_validator(mode='after')
     def validate_references(self) -> Self:

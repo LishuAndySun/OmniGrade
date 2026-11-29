@@ -10,9 +10,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
+from .answer_keys import AppliedRow, ImportProblem, example_answer_keys, import_answer_keys
 from .example import example
 from .layout import Layout, build_layout
-from .models import (CandidateIdentity, GradeRevision, ManualGrade, Model, Project, ScanSession, Template, new_id)
+from .models import (CandidateIdentity, Exam, GradeRevision, ManualGrade, Model, Project, Question, ScanSession, Template, new_id)
 from .pdf import preview_page, render_pdf
 from .scanning import process_scan
 from .scoring import ScoringResult, evaluate
@@ -23,6 +24,27 @@ Record = TypeVar('Record', Project, Template, ScanSession)
 
 class ScoringSubmission(Model):
     selected_options: list[str] = Field(max_length=500)
+
+
+class AnswerKeyImport(Model):
+    exam: Exam
+    csv: str = Field(max_length=128_000)
+
+
+class AnswerKeyPreview(Model):
+    questions: list[Question]
+    answers: dict[str, str]
+    created: list[str]
+    applied: list[AppliedRow]
+    problems: list[ImportProblem] = Field(default_factory=list)
+
+
+class AnswerKeyExampleRequest(Model):
+    exam: Exam
+
+
+class AnswerKeyExample(Model):
+    csv: str
 
 
 def create_app(db_path: Path) -> FastAPI:
@@ -85,6 +107,23 @@ def create_app(db_path: Path) -> FastAPI:
     @app.delete('/api/exams/{key}', status_code=204)
     def delete_exam(key: str) -> Response:
         return remove('exams', key)
+
+    @app.post('/api/answer-keys/preview')
+    def preview_answer_keys(payload: AnswerKeyImport) -> AnswerKeyPreview:
+        try:
+            answers, problems, created, applied = import_answer_keys(payload.exam, payload.csv)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        return AnswerKeyPreview(
+            questions=payload.exam.questions, answers=answers, created=created, applied=applied, problems=problems,
+        )
+
+    @app.post('/api/answer-keys/example')
+    def answer_key_example(payload: AnswerKeyExampleRequest) -> AnswerKeyExample:
+        try:
+            return AnswerKeyExample(csv=example_answer_keys(payload.exam))
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
 
     @app.post('/api/exams/{key}/questions/{question_id}/score')
     def score_question(key: str, question_id: str, submission: ScoringSubmission) -> dict[str, float | int | None]:
