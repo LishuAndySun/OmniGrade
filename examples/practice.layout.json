@@ -1,0 +1,1011 @@
+{
+  "version": 1,
+  "coordinate_system": "normalized_top_left",
+  "paper": "A4",
+  "template_id": "abd6b00e8ac44f929271289d927e5a0c",
+  "examination_id": "24bfa2ca52b048648588c82d5da724fe",
+  "orientation": "portrait",
+  "pages": [
+    {
+      "page": 1,
+      "width_mm": 210.0,
+      "height_mm": 297.0,
+      "content_bounds": {
+        "x": 0.06666667,
+        "y": 0.12204452,
+        "width": 0.86666667,
+        "height": 0.7971474
+      },
+      "elements": [
+        {
+          "page": 1,
+          "element_id": "field:name",
+          "type": "student_field",
+          "label": "Student name",
+          "x": 0.06666667,
+          "y": 0.12204452,
+          "width": 0.27619048,
+          "height": 0.03905724,
+          "answer_area": {
+            "x": 0.07619048,
+            "y": 0.14426674,
+            "width": 0.25714286,
+            "height": 0.01010101
+          }
+        },
+        {
+          "page": 1,
+          "element_id": "field:student_id",
+          "type": "student_field",
+          "label": "Student ID",
+          "x": 0.06666667,
+          "y": 0.16783577,
+          "width": 0.27619048,
+          "height": 0.03905724,
+          "answer_area": {
+            "x": 0.07619048,
+            "y": 0.19005799,
+            "width": 0.25714286,
+            "height": 0.01010101
+          }
+        },
+        {
+          "page": 1,
+          "element_id": "field:room",
+          "type": "student_field",
+          "label": "Examination room",
+          "x": 0.06666667,
+          "y": 0.21362701,
+          "width": 0.27619048,
+          "height": 0.03905724,
+          "answer_area": {
+            "x": 0.07619048,
+            "y": 0.23584923,
+            "width": 0.25714286,
+            "height": 0.01010101
+          }
+        },
+        {
+          "page": 1,
+          "element_id": "field:seat",
+          "type": "student_field",
+          "label": "Seat number",
+          "x": 0.06666667,
+          "y": 0.25941826,
+          "width": 0.27619048,
+          "height": 0.03905724,
+          "answer_area": {
+            "x": 0.07619048,
+            "y": 0.28164048,
+            "width": 0.25714286,
+            "height": 0.01010101
+          }
+        },
+        {
+          "page": 1,
+          "element_id": "section:objective",
+          "type": "section",
+          "label": "Part A / Objective",
+          "x": 0.06666667,
+          "y": 0.3052095,
+          "width": 0.27619048,
+          "height": 0.02558923
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-1",
+          "type": "single_choice",
+          "label": "1. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.33753273,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "1",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-2",
+          "type": "single_choice",
+          "label": "2. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.39005799,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "2",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-3",
+          "type": "single_choice",
+          "label": "3. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.44258324,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "3",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-4",
+          "type": "single_choice",
+          "label": "4. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.49510849,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "4",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-5",
+          "type": "single_choice",
+          "label": "5. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.54763374,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "5",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-6",
+          "type": "single_choice",
+          "label": "6. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.600159,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "6",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-7",
+          "type": "single_choice",
+          "label": "7. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.65268425,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "7",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-8",
+          "type": "single_choice",
+          "label": "8. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.7052095,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "8",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-9",
+          "type": "single_choice",
+          "label": "9. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.75773475,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "9",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:single-10",
+          "type": "single_choice",
+          "label": "10. Answer  [2 pts]",
+          "x": 0.06666667,
+          "y": 0.81026001,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "10",
+          "score": 2.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:multi-1",
+          "type": "multiple_choice",
+          "label": "11. Answer  [4 pts]",
+          "x": 0.06666667,
+          "y": 0.86278526,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "11",
+          "score": 4.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "E",
+              "x": 0.26123865,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:multi-2",
+          "type": "multiple_choice",
+          "label": "12. Answer  [4 pts]",
+          "x": 0.36190476,
+          "y": 0.12204452,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "12",
+          "score": 4.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:multi-3",
+          "type": "multiple_choice",
+          "label": "13. Answer  [4 pts]",
+          "x": 0.36190476,
+          "y": 0.17456977,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "13",
+          "score": 4.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:multi-4",
+          "type": "multiple_choice",
+          "label": "14. Answer  [4 pts]",
+          "x": 0.36190476,
+          "y": 0.22709502,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "14",
+          "score": 4.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:multi-5",
+          "type": "multiple_choice",
+          "label": "15. Answer  [4 pts]",
+          "x": 0.36190476,
+          "y": 0.27962028,
+          "width": 0.27619048,
+          "height": 0.04579125,
+          "number": "15",
+          "score": 4.0,
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "bubbles": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "section:written",
+          "type": "section",
+          "label": "Part B / Written",
+          "x": 0.36190476,
+          "y": 0.33214553,
+          "width": 0.27619048,
+          "height": 0.02558923
+        },
+        {
+          "page": 1,
+          "element_id": "question:fill-1",
+          "type": "fill_blank",
+          "label": "16. Answer  [5 pts]",
+          "x": 0.36190476,
+          "y": 0.36446876,
+          "width": 0.27619048,
+          "height": 0.06936027,
+          "number": "16",
+          "score": 5.0,
+          "blanks": [
+            {
+              "x": 0.37142857,
+              "y": 0.38669098,
+              "width": 0.25714286,
+              "height": 0.01683502
+            },
+            {
+              "x": 0.37142857,
+              "y": 0.406893,
+              "width": 0.25714286,
+              "height": 0.01683502
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:fill-2",
+          "type": "fill_blank",
+          "label": "17. Answer  [5 pts]",
+          "x": 0.36190476,
+          "y": 0.44056304,
+          "width": 0.27619048,
+          "height": 0.06936027,
+          "number": "17",
+          "score": 5.0,
+          "blanks": [
+            {
+              "x": 0.37142857,
+              "y": 0.46278526,
+              "width": 0.25714286,
+              "height": 0.01683502
+            },
+            {
+              "x": 0.37142857,
+              "y": 0.48298728,
+              "width": 0.25714286,
+              "height": 0.01683502
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:fill-3",
+          "type": "fill_blank",
+          "label": "18. Answer  [5 pts]",
+          "x": 0.36190476,
+          "y": 0.51665731,
+          "width": 0.27619048,
+          "height": 0.06936027,
+          "number": "18",
+          "score": 5.0,
+          "blanks": [
+            {
+              "x": 0.37142857,
+              "y": 0.53887954,
+              "width": 0.25714286,
+              "height": 0.01683502
+            },
+            {
+              "x": 0.37142857,
+              "y": 0.55908156,
+              "width": 0.25714286,
+              "height": 0.01683502
+            }
+          ]
+        },
+        {
+          "page": 1,
+          "element_id": "question:essay-1",
+          "type": "written",
+          "label": "19. Show your reasoning  [20 pts]",
+          "x": 0.36190476,
+          "y": 0.59275159,
+          "width": 0.27619048,
+          "height": 0.26464646,
+          "number": "19",
+          "score": 20.0,
+          "answer_area": {
+            "x": 0.37142857,
+            "y": 0.61497381,
+            "width": 0.25714286,
+            "height": 0.23569024
+          }
+        },
+        {
+          "page": 1,
+          "element_id": "question:essay-2",
+          "type": "written",
+          "label": "20. Explain your conclusion  [25 pts]",
+          "x": 0.65714286,
+          "y": 0.12204452,
+          "width": 0.27619048,
+          "height": 0.26464646,
+          "number": "20",
+          "score": 25.0,
+          "answer_area": {
+            "x": 0.66666667,
+            "y": 0.14426674,
+            "width": 0.25714286,
+            "height": 0.23569024
+          }
+        }
+      ],
+      "registration_markers": [
+        {
+          "id": "top_left",
+          "x": 0.02857143,
+          "y": 0.02020202,
+          "width": 0.01904762,
+          "height": 0.01346801
+        },
+        {
+          "id": "top_right",
+          "x": 0.95238095,
+          "y": 0.02020202,
+          "width": 0.01904762,
+          "height": 0.01346801
+        },
+        {
+          "id": "bottom_left",
+          "x": 0.02857143,
+          "y": 0.96632997,
+          "width": 0.01904762,
+          "height": 0.01346801
+        },
+        {
+          "id": "bottom_right",
+          "x": 0.95238095,
+          "y": 0.96632997,
+          "width": 0.01904762,
+          "height": 0.01346801
+        }
+      ]
+    }
+  ]
+}

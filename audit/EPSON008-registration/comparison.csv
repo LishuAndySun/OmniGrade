@@ -1,0 +1,16 @@
+question_id,printed_number,visually_read_marks,before_options,before_status,after_options,after_status
+single-1,1,A,,blank,A,recognized
+single-2,2,B,,blank,B,recognized
+single-3,3,D,,blank,D,recognized
+single-4,4,D,D,recognized,D,recognized
+single-5,5,D,,blank,D,recognized
+single-6,6,C,B,recognized,C,recognized
+single-7,7,C,,blank,C,recognized
+single-8,8,D,C|B,multiple,D,recognized
+single-9,9,D,,blank,D,recognized
+single-10,10,C,,blank,C,recognized
+multi-1,11,C|D,C|D,multiple,C|D,recognized
+multi-2,12,,,blank,,blank
+multi-3,13,E,,blank,E,recognized
+multi-4,14,,,blank,,blank
+multi-5,15,A|E,D|E,multiple,A|E,recognized

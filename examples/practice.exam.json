@@ -1,0 +1,401 @@
+{
+  "exam": {
+    "id": "24bfa2ca52b048648588c82d5da724fe",
+    "name": "Mathematics Practice Examination",
+    "subtitle": "数学练习考试 / Form A",
+    "description": "",
+    "duration": 75,
+    "total_score": 100.0,
+    "status": "draft",
+    "fields": [
+      {
+        "id": "name",
+        "label": "Student name"
+      },
+      {
+        "id": "student_id",
+        "label": "Student ID"
+      },
+      {
+        "id": "room",
+        "label": "Examination room"
+      },
+      {
+        "id": "seat",
+        "label": "Seat number"
+      }
+    ],
+    "sections": [
+      {
+        "id": "objective",
+        "label": "Part A / Objective"
+      },
+      {
+        "id": "written",
+        "label": "Part B / Written"
+      }
+    ],
+    "questions": [
+      {
+        "id": "single-1",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-2",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-3",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-4",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-5",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-6",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-7",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-8",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-9",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "single-10",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "multi-1",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "multi-2",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "multi-3",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "multi-4",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "multi-5",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective"
+      },
+      {
+        "id": "fill-1",
+        "number": "",
+        "title": "",
+        "kind": "fill_blank",
+        "score": 5.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 2,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "written"
+      },
+      {
+        "id": "fill-2",
+        "number": "",
+        "title": "",
+        "kind": "fill_blank",
+        "score": 5.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 2,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "written"
+      },
+      {
+        "id": "fill-3",
+        "number": "",
+        "title": "",
+        "kind": "fill_blank",
+        "score": 5.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 2,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "written"
+      },
+      {
+        "id": "essay-1",
+        "number": "",
+        "title": "Show your reasoning",
+        "kind": "written",
+        "score": 20.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 70.0,
+        "section_id": "written"
+      },
+      {
+        "id": "essay-2",
+        "number": "",
+        "title": "Explain your conclusion",
+        "kind": "written",
+        "score": 25.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 70.0,
+        "section_id": "written"
+      }
+    ]
+  },
+  "template": {
+    "id": "abd6b00e8ac44f929271289d927e5a0c",
+    "name": "A4 three-column practice",
+    "orientation": "portrait",
+    "columns": 3,
+    "margin_mm": 14.0,
+    "gap_mm": 4.0,
+    "spacing_mm": 2.0,
+    "align": "left",
+    "header": "",
+    "footer": "Mathematics / Form A",
+    "numbering": true,
+    "minimum_pages": 1,
+    "placements": {}
+  }
+}

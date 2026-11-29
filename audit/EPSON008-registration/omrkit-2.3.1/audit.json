@@ -1,0 +1,1751 @@
+{
+  "source": "EPSON008.JPG",
+  "omr_engine": "omrkit/2.3.1",
+  "omr_config": {
+    "fill_threshold": 0.26,
+    "blank_floor": 0.14,
+    "min_separation": 0.09,
+    "review_confidence_threshold": 0.72,
+    "inner_radius_ratio": 0.7,
+    "ring_inner_ratio": 1.12,
+    "ring_outer_ratio": 1.48,
+    "fill_delta": 22.0,
+    "ink_delta": 36.0,
+    "multi_mark_ratio": 0.7,
+    "erased_dominance_ratio": 0.58,
+    "local_refinement": true,
+    "local_refinement_px": 6,
+    "normalize_illumination": true
+  },
+  "pages": [
+    {
+      "page": 1,
+      "registration": "matched",
+      "rotation": 0,
+      "template_id": "a7d00687b7da4b9a899a94bcb1d0d0bf",
+      "diagnostic": "audit/EPSON008-registration/omrkit-2.3.1/scan/pages/1-diagnostic.png",
+      "source_marker_diagnostic": "audit/EPSON008-registration/omrkit-2.3.1/scan/pages/1-markers.png",
+      "source_marker_centers_px": [
+        [
+          145.0,
+          164.5
+        ],
+        [
+          2274.5,
+          158.75
+        ],
+        [
+          159.25,
+          3250.0
+        ],
+        [
+          2289.0,
+          3245.0
+        ]
+      ],
+      "aligned_marker_centers_px": [
+        [
+          64.0,
+          63.999996185302734
+        ],
+        [
+          1616.0,
+          63.999996185302734
+        ],
+        [
+          64.0,
+          2312.0
+        ],
+        [
+          1616.0,
+          2312.0
+        ]
+      ],
+      "questions": [
+        {
+          "question_id": "single-1",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.33753273,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 142.6,
+              "cy": 867.38,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.7461,
+              "ink_score": 1.0,
+              "combined_score": 0.9086,
+              "selected": true,
+              "sample_bounds_px": [
+                121,
+                845,
+                166,
+                890
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 219.78,
+              "cy": 867.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0018,
+              "ink_score": 0.0,
+              "combined_score": 0.0006,
+              "selected": false,
+              "sample_bounds_px": [
+                198,
+                845,
+                243,
+                890
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 296.95,
+              "cy": 867.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0015,
+              "ink_score": 0.0,
+              "combined_score": 0.0005,
+              "selected": false,
+              "sample_bounds_px": [
+                275,
+                845,
+                320,
+                890
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 375.22,
+              "cy": 867.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0028,
+              "ink_score": 0.0,
+              "combined_score": 0.001,
+              "selected": false,
+              "sample_bounds_px": [
+                353,
+                845,
+                398,
+                890
+              ]
+            }
+          ],
+          "selected": [
+            "A"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-2",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.39005799,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.60000960000002,
+              "cy": 993.1777772399998,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0019,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                971,
+                165,
+                1016
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.7769584,
+              "cy": 993.1777772399998,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.7832,
+              "ink_score": 1.0,
+              "combined_score": 0.922,
+              "selected": true,
+              "sample_bounds_px": [
+                197,
+                971,
+                242,
+                1016
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.9539072,
+              "cy": 993.1777772399998,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0018,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                274,
+                971,
+                319,
+                1016
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.2174296,
+              "cy": 993.1777772399998,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0019,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                352,
+                971,
+                397,
+                1016
+              ]
+            }
+          ],
+          "selected": [
+            "B"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-3",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.44258324,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.60000960000002,
+              "cy": 1117.97777124,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0102,
+              "darkness": 0.0044,
+              "ink_score": 0.0,
+              "combined_score": 0.0061,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                1096,
+                165,
+                1141
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.7769584,
+              "cy": 1117.97777124,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0015,
+              "ink_score": 0.0,
+              "combined_score": 0.0005,
+              "selected": false,
+              "sample_bounds_px": [
+                197,
+                1096,
+                242,
+                1141
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.9539072,
+              "cy": 1117.97777124,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0031,
+              "ink_score": 0.0,
+              "combined_score": 0.0011,
+              "selected": false,
+              "sample_bounds_px": [
+                274,
+                1096,
+                319,
+                1141
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.2174296,
+              "cy": 1117.97777124,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.7127,
+              "ink_score": 0.9932,
+              "combined_score": 0.8966,
+              "selected": true,
+              "sample_bounds_px": [
+                352,
+                1096,
+                397,
+                1141
+              ]
+            }
+          ],
+          "selected": [
+            "D"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-4",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.49510849,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.60000960000002,
+              "cy": 1242.7777652399998,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.002,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                1221,
+                165,
+                1266
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.7769584,
+              "cy": 1242.7777652399998,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0023,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                197,
+                1221,
+                242,
+                1266
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.9539072,
+              "cy": 1242.7777652399998,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0017,
+              "ink_score": 0.0,
+              "combined_score": 0.0006,
+              "selected": false,
+              "sample_bounds_px": [
+                274,
+                1221,
+                319,
+                1266
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.2174296,
+              "cy": 1242.7777652399998,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.6932,
+              "ink_score": 1.0,
+              "combined_score": 0.8895,
+              "selected": true,
+              "sample_bounds_px": [
+                352,
+                1221,
+                397,
+                1266
+              ]
+            }
+          ],
+          "selected": [
+            "D"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-5",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.54763374,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.60000960000002,
+              "cy": 1367.577783,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.002,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                1346,
+                165,
+                1391
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.7769584,
+              "cy": 1367.577783,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0024,
+              "ink_score": 0.0,
+              "combined_score": 0.0009,
+              "selected": false,
+              "sample_bounds_px": [
+                197,
+                1346,
+                242,
+                1391
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.9539072,
+              "cy": 1367.577783,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0024,
+              "ink_score": 0.0,
+              "combined_score": 0.0009,
+              "selected": false,
+              "sample_bounds_px": [
+                274,
+                1346,
+                319,
+                1391
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.2174296,
+              "cy": 1367.577783,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.6826,
+              "ink_score": 1.0,
+              "combined_score": 0.8857,
+              "selected": true,
+              "sample_bounds_px": [
+                352,
+                1346,
+                397,
+                1391
+              ]
+            }
+          ],
+          "selected": [
+            "D"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-6",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.600159,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.60000960000002,
+              "cy": 1492.377777,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0018,
+              "ink_score": 0.0,
+              "combined_score": 0.0006,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                1470,
+                165,
+                1515
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.7769584,
+              "cy": 1492.377777,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0027,
+              "ink_score": 0.0,
+              "combined_score": 0.001,
+              "selected": false,
+              "sample_bounds_px": [
+                197,
+                1470,
+                242,
+                1515
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.9539072,
+              "cy": 1492.377777,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.6989,
+              "ink_score": 1.0,
+              "combined_score": 0.8916,
+              "selected": true,
+              "sample_bounds_px": [
+                274,
+                1470,
+                319,
+                1515
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.2174296,
+              "cy": 1492.377777,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0017,
+              "ink_score": 0.0,
+              "combined_score": 0.0006,
+              "selected": false,
+              "sample_bounds_px": [
+                352,
+                1470,
+                397,
+                1515
+              ]
+            }
+          ],
+          "selected": [
+            "C"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-7",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.65268425,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.60000960000002,
+              "cy": 1617.1777710000001,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0021,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                1595,
+                165,
+                1640
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.7769584,
+              "cy": 1617.1777710000001,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0027,
+              "ink_score": 0.0,
+              "combined_score": 0.001,
+              "selected": false,
+              "sample_bounds_px": [
+                197,
+                1595,
+                242,
+                1640
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.9539072,
+              "cy": 1617.1777710000001,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.7338,
+              "ink_score": 1.0,
+              "combined_score": 0.9042,
+              "selected": true,
+              "sample_bounds_px": [
+                274,
+                1595,
+                319,
+                1640
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.2174296,
+              "cy": 1617.1777710000001,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0022,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                352,
+                1595,
+                397,
+                1640
+              ]
+            }
+          ],
+          "selected": [
+            "C"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-8",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.7052095,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.60000960000002,
+              "cy": 1741.9777649999999,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0022,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                1720,
+                165,
+                1765
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.7769584,
+              "cy": 1741.9777649999999,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0026,
+              "ink_score": 0.0,
+              "combined_score": 0.0009,
+              "selected": false,
+              "sample_bounds_px": [
+                197,
+                1720,
+                242,
+                1765
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.9539072,
+              "cy": 1741.9777649999999,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0022,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                274,
+                1720,
+                319,
+                1765
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.2174296,
+              "cy": 1741.9777649999999,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.7308,
+              "ink_score": 1.0,
+              "combined_score": 0.9031,
+              "selected": true,
+              "sample_bounds_px": [
+                352,
+                1720,
+                397,
+                1765
+              ]
+            }
+          ],
+          "selected": [
+            "D"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-9",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.75773475,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 142.6,
+              "cy": 1867.78,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0023,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                121,
+                1846,
+                166,
+                1891
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 219.78,
+              "cy": 1867.78,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0026,
+              "ink_score": 0.0,
+              "combined_score": 0.0009,
+              "selected": false,
+              "sample_bounds_px": [
+                198,
+                1846,
+                243,
+                1891
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 296.95,
+              "cy": 1867.78,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0025,
+              "ink_score": 0.0,
+              "combined_score": 0.0009,
+              "selected": false,
+              "sample_bounds_px": [
+                275,
+                1846,
+                320,
+                1891
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 375.22,
+              "cy": 1867.78,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.7572,
+              "ink_score": 1.0,
+              "combined_score": 0.9126,
+              "selected": true,
+              "sample_bounds_px": [
+                353,
+                1846,
+                398,
+                1891
+              ]
+            }
+          ],
+          "selected": [
+            "D"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-10",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.81026001,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 141.6,
+              "cy": 1993.58,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0034,
+              "darkness": 0.0038,
+              "ink_score": 0.0034,
+              "combined_score": 0.0044,
+              "selected": false,
+              "sample_bounds_px": [
+                120,
+                1972,
+                165,
+                2017
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 218.78,
+              "cy": 1993.58,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0171,
+              "darkness": 0.0073,
+              "ink_score": 0.0171,
+              "combined_score": 0.0176,
+              "selected": false,
+              "sample_bounds_px": [
+                197,
+                1972,
+                242,
+                2017
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 295.95,
+              "cy": 1993.58,
+              "radius": 13.59999828,
+              "fill_ratio": 0.9693,
+              "darkness": 0.6982,
+              "ink_score": 0.9488,
+              "combined_score": 0.8778,
+              "selected": true,
+              "sample_bounds_px": [
+                274,
+                1972,
+                319,
+                2017
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 374.22,
+              "cy": 1993.58,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0102,
+              "darkness": 0.0047,
+              "ink_score": 0.0,
+              "combined_score": 0.0062,
+              "selected": false,
+              "sample_bounds_px": [
+                352,
+                1972,
+                397,
+                2017
+              ]
+            }
+          ],
+          "selected": [
+            "C"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "multi-1",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.86278526,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 142.6,
+              "cy": 2118.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0017,
+              "ink_score": 0.0,
+              "combined_score": 0.0006,
+              "selected": false,
+              "sample_bounds_px": [
+                121,
+                2096,
+                166,
+                2141
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 219.78,
+              "cy": 2118.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0034,
+              "darkness": 0.0022,
+              "ink_score": 0.0,
+              "combined_score": 0.0023,
+              "selected": false,
+              "sample_bounds_px": [
+                198,
+                2096,
+                243,
+                2141
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 296.95,
+              "cy": 2118.38,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.7545,
+              "ink_score": 1.0,
+              "combined_score": 0.9116,
+              "selected": true,
+              "sample_bounds_px": [
+                275,
+                2096,
+                320,
+                2141
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 375.22,
+              "cy": 2118.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.9659,
+              "darkness": 0.654,
+              "ink_score": 0.9556,
+              "combined_score": 0.8604,
+              "selected": true,
+              "sample_bounds_px": [
+                353,
+                2096,
+                398,
+                2141
+              ]
+            },
+            {
+              "label": "E",
+              "x": 0.26123865,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "E",
+              "cx": 453.48,
+              "cy": 2118.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0021,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                431,
+                2096,
+                476,
+                2141
+              ]
+            }
+          ],
+          "selected": [
+            "C",
+            "D"
+          ],
+          "status": "recognized",
+          "confidence": 0.9656,
+          "failure_reason": null
+        },
+        {
+          "question_id": "multi-2",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.12204452,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 637.6,
+              "cy": 358.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0029,
+              "ink_score": 0.0,
+              "combined_score": 0.001,
+              "selected": false,
+              "sample_bounds_px": [
+                616,
+                336,
+                661,
+                381
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 714.78,
+              "cy": 358.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0025,
+              "ink_score": 0.0,
+              "combined_score": 0.0009,
+              "selected": false,
+              "sample_bounds_px": [
+                693,
+                336,
+                738,
+                381
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 791.95,
+              "cy": 358.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.002,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                770,
+                336,
+                815,
+                381
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 870.22,
+              "cy": 358.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0024,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                848,
+                336,
+                893,
+                381
+              ]
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "E",
+              "cx": 948.48,
+              "cy": 358.38,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0068,
+              "darkness": 0.0043,
+              "ink_score": 0.0068,
+              "combined_score": 0.0076,
+              "selected": false,
+              "sample_bounds_px": [
+                926,
+                336,
+                971,
+                381
+              ]
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "confidence": 0.9849,
+          "failure_reason": "no clear mark detected by OMRKit"
+        },
+        {
+          "question_id": "multi-3",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.17456977,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 637.6000008,
+              "cy": 481.17776652,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0022,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                616,
+                459,
+                661,
+                504
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 714.7769664,
+              "cy": 481.17776652,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.002,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                693,
+                459,
+                738,
+                504
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 791.9539152,
+              "cy": 481.17776652,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0018,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                770,
+                459,
+                815,
+                504
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 870.2174208,
+              "cy": 481.17776652,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0016,
+              "ink_score": 0.0,
+              "combined_score": 0.0006,
+              "selected": false,
+              "sample_bounds_px": [
+                848,
+                459,
+                893,
+                504
+              ]
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "E",
+              "cx": 948.4809431999998,
+              "cy": 481.17776652,
+              "radius": 13.59999828,
+              "fill_ratio": 0.9863,
+              "darkness": 0.7306,
+              "ink_score": 0.9795,
+              "combined_score": 0.897,
+              "selected": true,
+              "sample_bounds_px": [
+                926,
+                459,
+                971,
+                504
+              ]
+            }
+          ],
+          "selected": [
+            "E"
+          ],
+          "status": "recognized",
+          "confidence": 0.995,
+          "failure_reason": null
+        },
+        {
+          "question_id": "multi-4",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.22709502,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 637.6,
+              "cy": 603.98,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0029,
+              "ink_score": 0.0,
+              "combined_score": 0.001,
+              "selected": false,
+              "sample_bounds_px": [
+                616,
+                582,
+                661,
+                627
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 714.78,
+              "cy": 603.98,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.002,
+              "ink_score": 0.0,
+              "combined_score": 0.0007,
+              "selected": false,
+              "sample_bounds_px": [
+                693,
+                582,
+                738,
+                627
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 791.95,
+              "cy": 603.98,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0034,
+              "darkness": 0.0022,
+              "ink_score": 0.0,
+              "combined_score": 0.0023,
+              "selected": false,
+              "sample_bounds_px": [
+                770,
+                582,
+                815,
+                627
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 870.22,
+              "cy": 603.98,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0023,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                848,
+                582,
+                893,
+                627
+              ]
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "E",
+              "cx": 948.48,
+              "cy": 603.98,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0021,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                926,
+                582,
+                971,
+                627
+              ]
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "confidence": 0.9889,
+          "failure_reason": "no clear mark detected by OMRKit"
+        },
+        {
+          "question_id": "multi-5",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.27962028,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "A",
+              "cx": 637.6000008,
+              "cy": 730.77777828,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.695,
+              "ink_score": 1.0,
+              "combined_score": 0.8902,
+              "selected": true,
+              "sample_bounds_px": [
+                616,
+                709,
+                661,
+                754
+              ]
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "B",
+              "cx": 714.7769664,
+              "cy": 730.77777828,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0023,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                693,
+                709,
+                738,
+                754
+              ]
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "C",
+              "cx": 791.9539152,
+              "cy": 730.77777828,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0017,
+              "ink_score": 0.0,
+              "combined_score": 0.0006,
+              "selected": false,
+              "sample_bounds_px": [
+                770,
+                709,
+                815,
+                754
+              ]
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "D",
+              "cx": 870.2174208,
+              "cy": 730.77777828,
+              "radius": 13.59999828,
+              "fill_ratio": 0.0,
+              "darkness": 0.0021,
+              "ink_score": 0.0,
+              "combined_score": 0.0008,
+              "selected": false,
+              "sample_bounds_px": [
+                848,
+                709,
+                893,
+                754
+              ]
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "option": "E",
+              "cx": 948.4809431999998,
+              "cy": 730.77777828,
+              "radius": 13.59999828,
+              "fill_ratio": 1.0,
+              "darkness": 0.6729,
+              "ink_score": 1.0,
+              "combined_score": 0.8822,
+              "selected": true,
+              "sample_bounds_px": [
+                926,
+                709,
+                971,
+                754
+              ]
+            }
+          ],
+          "selected": [
+            "A",
+            "E"
+          ],
+          "status": "recognized",
+          "confidence": 0.9623,
+          "failure_reason": null
+        }
+      ]
+    }
+  ]
+}

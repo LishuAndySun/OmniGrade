@@ -1,0 +1,237 @@
+from typing import Literal, Self
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+
+
+def new_id() -> str:
+    return uuid4().hex
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+
+
+class Label(Model):
+    id: str = Field(default_factory=new_id)
+    label: str = Field(min_length=1, max_length=100)
+
+
+def default_fields() -> list[Label]:
+    return [Label(id=key, label=label) for key, label in (
+        ('name', 'Student name'), ('student_id', 'Student ID'),
+        ('room', 'Examination room'), ('seat', 'Seat number'),
+    )]
+
+
+CountVariable = Literal['correct_selected_count', 'incorrect_selected_count', 'correct_option_count', 'selected_option_count']
+FlagVariable = Literal['is_exact_match', 'is_blank']
+Comparison = Literal['==', '!=', '>', '>=', '<', '<=']
+
+
+class CountCondition(Model):
+    variable: CountVariable
+    operator: Comparison
+    value: StrictInt = Field(ge=0)
+
+
+class FlagCondition(Model):
+    variable: FlagVariable
+    operator: Literal['==', '!=']
+    value: StrictBool
+
+
+class ScoringRule(Model):
+    score: float = Field(ge=0, strict=True)
+    conditions: list[CountCondition | FlagCondition] = Field(min_length=1)
+
+
+class MultipleChoiceScoring(Model):
+    correct_options: list[str] = Field(min_length=1, max_length=12)
+    default_score: float = Field(default=0, ge=0, strict=True)
+    rules: list[ScoringRule] = Field(default_factory=list)
+
+
+class ObjectiveAnswerKey(Model):
+    correct_option_id: str
+
+
+class Question(Model):
+    id: str = Field(default_factory=new_id)
+    number: str = Field(default='', max_length=20)
+    title: str = Field(default='', max_length=400)
+    kind: Literal['single_choice', 'multiple_choice', 'fill_blank', 'short_answer', 'written'] = 'single_choice'
+    score: float = Field(default=1, ge=0, le=10000)
+    options: list[str] = Field(default_factory=lambda: list('ABCD'), max_length=12)
+    option_ids: list[str] = Field(default_factory=list, max_length=12)
+    answer_key: ObjectiveAnswerKey | None = None
+    blanks: int = Field(default=1, ge=1, le=20)
+    width_mm: float | None = Field(default=None, ge=20, le=280)
+    height_mm: float = Field(default=32, ge=10, le=235)
+    section_id: str | None = None
+    scoring: MultipleChoiceScoring | None = None
+
+    @model_validator(mode='after')
+    def validate_options(self) -> Self:
+        if self.kind in ('single_choice', 'multiple_choice'):
+            if len(self.options) < 2 or len(set(self.options)) != len(self.options):
+                raise ValueError('Choice questions require at least two unique options')
+            if any(not label.strip() or len(label) > 16 for label in self.options):
+                raise ValueError('Option labels must contain 1 to 16 characters')
+            if self.option_ids and (len(self.option_ids) != len(self.options) or len(set(self.option_ids)) != len(self.option_ids)):
+                raise ValueError('Choice option IDs must be unique and match the options')
+            if self.answer_key is not None:
+                if self.kind != 'single_choice':
+                    raise ValueError('Standard answer keys are only supported for single-choice questions')
+                if self.option_ids and self.answer_key.correct_option_id not in self.option_ids:
+                    raise ValueError('The answer key must reference an existing option')
+                if not self.option_ids and not any(
+                    option_id == self.answer_key.correct_option_id for option_id in self.options
+                ):
+                    raise ValueError('The answer key must reference an existing option')
+        if self.scoring is not None:
+            if self.kind != 'multiple_choice':
+                raise ValueError('Custom scoring requires a multiple-choice question')
+            correct = set(self.scoring.correct_options)
+            if len(correct) != len(self.scoring.correct_options) or not correct.issubset(self.options):
+                raise ValueError('The answer key must contain unique question options')
+            if self.scoring.default_score > self.score or any(rule.score > self.score for rule in self.scoring.rules):
+                raise ValueError('Scoring awards cannot exceed the maximum question score')
+        if self.kind != 'single_choice' and self.answer_key is not None:
+            raise ValueError('Answer keys are only supported for single-choice questions')
+        return self
+
+
+class Exam(Model):
+    id: str = Field(default_factory=new_id)
+    name: str = Field(default='Untitled examination', min_length=1, max_length=120)
+    subtitle: str = Field(default='', max_length=160)
+    description: str = Field(default='', max_length=500)
+    duration: int = Field(default=60, ge=0, le=1440)
+    total_score: float = Field(default=100, ge=0, le=100000)
+    status: Literal['draft', 'ready'] = 'draft'
+    fields: list[Label] = Field(default_factory=default_fields, max_length=24)
+    sections: list[Label] = Field(default_factory=list, max_length=100)
+    questions: list[Question] = Field(default_factory=list, max_length=500)
+
+    @model_validator(mode='after')
+    def validate_references(self) -> Self:
+        for records in (self.fields, self.sections, self.questions):
+            if len({record.id for record in records}) != len(records):
+                raise ValueError('Element IDs must be unique within each element type')
+        sections = {section.id for section in self.sections}
+        if any(question.section_id is not None and question.section_id not in sections for question in self.questions):
+            raise ValueError('Question section does not exist')
+        numbered_questions(self)
+        return self
+
+
+class Placement(Model):
+    page: int = Field(ge=1, le=200)
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    width: float = Field(gt=0, le=1)
+    height: float = Field(gt=0, le=1)
+
+
+class Template(Model):
+    id: str = Field(default_factory=new_id)
+    name: str = Field(default='Standard A4', min_length=1, max_length=120)
+    orientation: Literal['portrait', 'landscape'] = 'portrait'
+    columns: int = Field(default=3, ge=1, le=3)
+    margin_mm: float = Field(default=14, ge=12, le=32)
+    gap_mm: float = Field(default=4, ge=2, le=10)
+    spacing_mm: float = Field(default=2, ge=1, le=10)
+    align: Literal['left', 'center', 'right'] = 'left'
+    header: str = Field(default='', max_length=120)
+    footer: str = Field(default='', max_length=120)
+    numbering: bool = True
+    minimum_pages: int = Field(default=1, ge=1, le=200)
+    placements: dict[str, Placement] = Field(default_factory=dict, max_length=624)
+
+
+class Project(Model):
+    exam: Exam = Field(default_factory=Exam)
+    template: Template = Field(default_factory=Template)
+
+
+class ScanAnswer(Model):
+    question_id: str
+    status: Literal['recognized', 'blank', 'multiple', 'ambiguous', 'unconfigured']
+    selected_options: list[str] = Field(default_factory=list)
+    confidence: float = Field(ge=0, le=1)
+    raw: dict[str, float] = Field(default_factory=dict)
+    score: float | None = Field(default=None, ge=0)
+
+
+class ScanPage(Model):
+    page: int
+    status: Literal['matched', 'unmatched', 'error']
+    matched_template_id: str | None = None
+    rotation: int = 0
+    error: str | None = None
+
+
+class CandidateIdentity(Model):
+    candidate_id: str | None = None
+    external_id: str | None = None
+    display_name: str = ''
+    source: Literal['manual', 'barcode', 'unknown'] = 'unknown'
+    status: Literal['unconfirmed', 'confirmed', 'conflict', 'unknown'] = 'unconfirmed'
+    reviewed_by: str | None = None
+
+
+class ManualGrade(Model):
+    question_id: str
+    score: float = Field(ge=0)
+    blank_scores: dict[int, float] = Field(default_factory=dict)
+    comment: str = ''
+    graded_by: str = ''
+    status: Literal['in_progress', 'complete', 'needs_review'] = 'complete'
+    revision: int = Field(default=1, ge=1)
+    updated_at: str = ''
+
+
+class GradeRevision(Model):
+    question_id: str
+    revision: int
+    score: float
+    blank_scores: dict[int, float] = Field(default_factory=dict)
+    comment: str = ''
+    graded_by: str = ''
+    saved_at: str
+
+
+class ScanSession(Model):
+    id: str = Field(default_factory=new_id)
+    examination_id: str
+    original_filename: str
+    original_path: str
+    status: Literal['processing', 'review', 'complete', 'error'] = 'processing'
+    pages: list[ScanPage] = Field(default_factory=list)
+    answers: list[ScanAnswer] = Field(default_factory=list)
+    subjective_crops: dict[str, list[str]] = Field(default_factory=dict)
+    manual_scores: dict[str, float] = Field(default_factory=dict)
+    manual_grades: dict[str, ManualGrade] = Field(default_factory=dict)
+    grade_history: list[GradeRevision] = Field(default_factory=list)
+    candidate: CandidateIdentity = Field(default_factory=CandidateIdentity)
+    errors: list[str] = Field(default_factory=list)
+    total_score: float = 0
+    updated_at: str = ''
+
+
+def numbered_questions(exam: Exam) -> list[tuple[str, Question]]:
+    manual = {question.number.strip() for question in exam.questions if question.number.strip()}
+    if len(manual) != sum(bool(question.number.strip()) for question in exam.questions):
+        raise ValueError('Manual question numbers must be unique')
+    next_number = 1
+    result: list[tuple[str, Question]] = []
+    for question in exam.questions:
+        number = question.number.strip()
+        if not number:
+            while str(next_number) in manual:
+                next_number += 1
+            number = str(next_number)
+            next_number += 1
+        result.append((number, question))
+    return result

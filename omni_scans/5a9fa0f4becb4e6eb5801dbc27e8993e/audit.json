@@ -1,0 +1,757 @@
+{
+  "source": "EPSON008.JPG",
+  "pages": [
+    {
+      "page": 1,
+      "registration": "matched",
+      "rotation": 0,
+      "template_id": "a7d00687b7da4b9a899a94bcb1d0d0bf",
+      "diagnostic": "omni_scans/5a9fa0f4becb4e6eb5801dbc27e8993e/pages/1-diagnostic.png",
+      "questions": [
+        {
+          "question_id": "single-1",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.33753273,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.03725490196078429
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.35975496,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "single-2",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.39005799,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.00047058823529411153
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0016246498599439274
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.41228021,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "single-3",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.44258324,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.02511671335200749
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.46480546,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "single-4",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.49510849,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.168244008714597
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.026614379084967332
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.51733071,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.32691938997821346
+            }
+          ],
+          "selected": [
+            "D"
+          ],
+          "status": "recognized",
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-5",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.54763374,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0010980392156862973
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0014752567693744334
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.56985597,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "single-6",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.600159,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.27726361655773424
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.027507002801120395
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.62238122,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [
+            "B"
+          ],
+          "status": "recognized",
+          "failure_reason": null
+        },
+        {
+          "question_id": "single-7",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.65268425,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.10670152505446617
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0005975723622781981
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.67490647,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "single-8",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.7052095,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.29953314659197017
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.3263305322128852
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.72743172,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [
+            "C",
+            "B"
+          ],
+          "status": "multiple",
+          "failure_reason": "more than one option crossed the threshold"
+        },
+        {
+          "question_id": "single-9",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.75773475,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.01566884531590418
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0018860877684406807
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.77995698,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "single-10",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.81026001,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 9.337068160597539e-05
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.83248223,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "multi-1",
+          "question_roi": {
+            "x": 0.06666667,
+            "y": 0.86278526,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.07619048,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "B",
+              "x": 0.12212914,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.1680678,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.28276377217553694
+            },
+            {
+              "label": "D",
+              "x": 0.21465323,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.22640522875816993
+            },
+            {
+              "label": "E",
+              "x": 0.26123865,
+              "y": 0.88500748,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [
+            "C",
+            "D"
+          ],
+          "status": "multiple",
+          "failure_reason": "more than one option crossed the threshold"
+        },
+        {
+          "question_id": "multi-2",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.12204452,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.008418300653594835
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.14426674,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "multi-3",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.17456977,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0003311546840958357
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.000592592592592589
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.19679199,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "multi-4",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.22709502,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0013632119514472851
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0003174603174602719
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.24931725,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.003660130718954213
+            }
+          ],
+          "selected": [],
+          "status": "blank",
+          "failure_reason": "no option crossed the configured fill threshold"
+        },
+        {
+          "question_id": "multi-5",
+          "question_roi": {
+            "x": 0.36190476,
+            "y": 0.27962028,
+            "width": 0.27619048,
+            "height": 0.04579125
+          },
+          "option_rois": [
+            {
+              "label": "A",
+              "x": 0.37142857,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 3.485838779959671e-05
+            },
+            {
+              "label": "B",
+              "x": 0.41736724,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.0
+            },
+            {
+              "label": "C",
+              "x": 0.4633059,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.06900093370681604
+            },
+            {
+              "label": "D",
+              "x": 0.50989132,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.22745098039215683
+            },
+            {
+              "label": "E",
+              "x": 0.55647675,
+              "y": 0.3018425,
+              "width": 0.01619048,
+              "height": 0.01144781,
+              "darkness": 0.19623529411764706
+            }
+          ],
+          "selected": [
+            "D",
+            "E"
+          ],
+          "status": "multiple",
+          "failure_reason": "more than one option crossed the threshold"
+        }
+      ]
+    }
+  ]
+}

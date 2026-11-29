@@ -1,0 +1,279 @@
+import json
+import os
+from io import BytesIO
+from pathlib import Path
+from typing import Annotated, Any, TypeVar
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from fastapi import FastAPI, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import Field
+
+from .example import example
+from .layout import Layout, build_layout
+from .models import (CandidateIdentity, GradeRevision, ManualGrade, Model, Project, ScanSession, Template, new_id)
+from .pdf import preview_page, render_pdf
+from .scanning import process_scan
+from .scoring import ScoringResult, evaluate
+from .store import Collection, Store
+
+Record = TypeVar('Record', Project, Template, ScanSession)
+
+
+class ScoringSubmission(Model):
+    selected_options: list[str] = Field(max_length=500)
+
+
+def create_app(db_path: Path) -> FastAPI:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    store = Store(db_path)
+    scan_root = db_path.parent / f'{db_path.stem}_scans'
+    app = FastAPI(title='OmniGrade', version='1.0.0')
+
+    def get(collection: Collection, key: str, model: type[Record]) -> Record:
+        record = store.get(collection, key, model)
+        if record is None:
+            raise HTTPException(404, 'Record not found')
+        return record
+
+    def remove(collection: Collection, key: str) -> Response:
+        if not store.remove(collection, key):
+            raise HTTPException(404, 'Record not found')
+        return Response(status_code=204)
+
+    def compute(project: Project) -> Layout:
+        try:
+            return build_layout(project)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+
+    @app.get('/api/exams')
+    def exams() -> list[Project]:
+        return store.list('exams', Project)
+
+    @app.post('/api/exams', status_code=201)
+    def create_exam(sample: bool = False) -> Project:
+        project = example() if sample else Project()
+        store.save('exams', project.exam.id, project)
+        return project
+
+    @app.get('/api/exams/{key}')
+    def open_exam(key: str) -> Project:
+        return get('exams', key, Project)
+
+    @app.put('/api/exams/{key}')
+    def update_exam(key: str, project: Project) -> Project:
+        get('exams', key, Project)
+        if key != project.exam.id:
+            raise HTTPException(422, 'Examination ID must match the URL')
+        if project.exam.status == 'ready':
+            compute(project)
+        store.save('exams', key, project)
+        return project
+
+    @app.post('/api/exams/{key}/duplicate', status_code=201)
+    def duplicate_exam(key: str) -> Project:
+        project = get('exams', key, Project)
+        project.exam.id = new_id()
+        project.exam.name = f'{project.exam.name[:113]} (copy)'
+        project.exam.status = 'draft'
+        project.template.id = new_id()
+        store.save('exams', project.exam.id, project)
+        return project
+
+    @app.delete('/api/exams/{key}', status_code=204)
+    def delete_exam(key: str) -> Response:
+        return remove('exams', key)
+
+    @app.post('/api/exams/{key}/questions/{question_id}/score')
+    def score_question(key: str, question_id: str, submission: ScoringSubmission) -> dict[str, float | int | None]:
+        project = get('exams', key, Project)
+        question = next((item for item in project.exam.questions if item.id == question_id), None)
+        if question is None:
+            raise HTTPException(404, 'Question not found')
+        result = evaluate(question, submission.selected_options)
+        if result is None:
+            raise HTTPException(409, 'This question has no custom scoring policy')
+        if result.status == 'configuration_error':
+            raise HTTPException(409, result.message)
+        return {'score': result.score, 'matched_rule_index': result.matched_rule_index}
+
+    @app.post('/api/scans', status_code=201)
+    async def create_scan(examination_id: Annotated[str, Form()], file: UploadFile = File(...)) -> ScanSession:
+        project = get('exams', examination_id, Project)
+        suffix = Path(file.filename or '').suffix.lower()
+        if suffix not in {'.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'}:
+            raise HTTPException(415, 'Upload a PDF or supported image file')
+        session_id = new_id()
+        session_dir = scan_root / session_id
+        session_dir.mkdir(parents=True, exist_ok=True)
+        original_path = session_dir / f'original{suffix}'
+        content = await file.read(80 * 1024 * 1024 + 1)
+        if len(content) > 80 * 1024 * 1024:
+            raise HTTPException(413, 'Scan file exceeds the 80 MB limit')
+        original_path.write_bytes(content)
+        session = process_scan(original_path, file.filename or original_path.name, session_id, project, scan_root)
+        store.save('scans', session.id, session)
+        return session
+
+    @app.get('/api/scans')
+    def scans() -> list[ScanSession]:
+        return store.list('scans', ScanSession)
+
+    @app.get('/api/scans/{key}')
+    def open_scan(key: str) -> ScanSession:
+        return get('scans', key, ScanSession)
+
+    @app.put('/api/scans/{key}/scores')
+    def save_scan_scores(key: str, scores: dict[str, float]) -> ScanSession:
+        session = get('scans', key, ScanSession)
+        for question_id, score in scores.items():
+            save_manual_grade(key, question_id, {'score': score, 'comment': '', 'graded_by': ''})
+        return get('scans', key, ScanSession)
+
+    @app.put('/api/scans/{key}/grades/{question_id}')
+    def save_manual_grade(key: str, question_id: str, submission: dict[str, Any]) -> ScanSession:
+        session = get('scans', key, ScanSession)
+        project = get('exams', session.examination_id, Project)
+        question = next((item for item in project.exam.questions if item.id == question_id), None)
+        if question is None or question.kind in ('single_choice', 'multiple_choice'):
+            raise HTTPException(422, 'Manual grades require a non-OMR question')
+        try:
+            score = float(submission['score'])
+            blank_scores = {int(index): float(value) for index, value in submission.get('blank_scores', {}).items()}
+            comment = str(submission.get('comment', ''))
+            graded_by = str(submission.get('graded_by', ''))
+            status = submission.get('status', 'complete')
+            if status not in ('in_progress', 'complete', 'needs_review'):
+                raise ValueError('Invalid grade status')
+            if not 0 <= score <= question.score or any(index < 0 or index >= question.blanks or value < 0
+                                                       for index, value in blank_scores.items()):
+                raise ValueError('Score is outside allowed bounds')
+            if question.kind == 'fill_blank':
+                if sum(blank_scores.values()) > question.score + 1e-8:
+                    raise ValueError('Per-blank scores exceed the question maximum')
+                if blank_scores and abs(sum(blank_scores.values()) - score) > 1e-6:
+                    raise ValueError('Question score must equal the sum of per-blank scores')
+            if len(comment) > 4000 or len(graded_by) > 200:
+                raise ValueError('Comment or grader name is too long')
+        except (KeyError, TypeError, ValueError) as error:
+            raise HTTPException(422, str(error)) from error
+        prior = session.manual_grades.get(question_id)
+        if prior:
+            session.grade_history.append(GradeRevision(question_id=question_id, revision=prior.revision,
+                score=prior.score, blank_scores=prior.blank_scores, comment=prior.comment,
+                graded_by=prior.graded_by, saved_at=prior.updated_at))
+        revision = prior.revision + 1 if prior else 1
+        grade = ManualGrade(question_id=question_id, score=score, blank_scores=blank_scores,
+            comment=comment, graded_by=graded_by, status=status, revision=revision,
+            updated_at=__import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat())
+        session.manual_grades[question_id] = grade
+        session.manual_scores[question_id] = score
+        objective = sum(answer.score or 0 for answer in session.answers)
+        session.total_score = objective + sum(item.score for item in session.manual_grades.values())
+        manual_ids = {question.id for question in project.exam.questions if question.kind not in ('single_choice', 'multiple_choice')}
+        session.status = 'complete' if manual_ids.issubset(session.manual_grades) and all(
+            session.manual_grades[item].status == 'complete' for item in manual_ids) else 'review'
+        session.updated_at = __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat()
+        store.save('scans', key, session)
+        return session
+
+    @app.put('/api/scans/{key}/candidate')
+    def confirm_candidate(key: str, candidate: CandidateIdentity) -> ScanSession:
+        session = get('scans', key, ScanSession)
+        if candidate.status == 'confirmed' and not (candidate.candidate_id or candidate.external_id):
+            raise HTTPException(422, 'Confirmed identity requires a candidate or external ID')
+        candidate.source = 'manual'
+        session.candidate = candidate
+        session.updated_at = __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat()
+        store.save('scans', key, session)
+        return session
+
+    @app.get('/api/scans/{key}/files/{file_key:path}')
+    def scan_file(key: str, file_key: str) -> Response:
+        session = get('scans', key, ScanSession)
+        root = (scan_root / key).resolve()
+        path = (root / file_key).resolve()
+        if root not in path.parents or not path.is_file():
+            raise HTTPException(404, 'Scan file not found')
+        media_type = 'image/png' if path.suffix.lower() == '.png' else 'application/octet-stream'
+        return Response(path.read_bytes(), media_type=media_type,
+                        headers={'Cache-Control': 'no-store', 'X-Scan-Session': session.id})
+
+    @app.get('/api/templates')
+    def templates() -> list[Template]:
+        return store.list('templates', Template)
+
+    @app.get('/api/templates/{key}')
+    def open_template(key: str) -> Template:
+        return get('templates', key, Template)
+
+    @app.post('/api/templates', status_code=201)
+    def create_template(template: Template) -> Template:
+        template.id = new_id()
+        store.save('templates', template.id, template)
+        return template
+
+    @app.put('/api/templates/{key}')
+    def update_template(key: str, template: Template) -> Template:
+        get('templates', key, Template)
+        if template.id != key:
+            raise HTTPException(422, 'Template ID must match the URL')
+        store.save('templates', key, template)
+        return template
+
+    @app.post('/api/templates/{key}/duplicate', status_code=201)
+    def duplicate_template(key: str) -> Template:
+        template = get('templates', key, Template)
+        template.name = f'{template.name[:113]} (copy)'
+        return create_template(template)
+
+    @app.delete('/api/templates/{key}', status_code=204)
+    def delete_template(key: str) -> Response:
+        return remove('templates', key)
+
+    @app.post('/api/layout')
+    def metadata(project: Project) -> dict[str, Any]:
+        return compute(project).metadata()
+
+    @app.post('/api/preview')
+    def preview(project: Project, page: Annotated[int, Query(ge=1)] = 1) -> Response:
+        layout = compute(project)
+        if page > len(layout.pages):
+            raise HTTPException(404, 'Page not found')
+        return Response(preview_page(render_pdf(layout), page - 1), media_type='image/png')
+
+    @app.post('/api/export/{format}')
+    def export(project: Project, format: str) -> Response:
+        layout = compute(project)
+        if format == 'pdf':
+            payload, media_type = render_pdf(layout), 'application/pdf'
+            filename = 'answer-sheet.pdf'
+        elif format == 'json':
+            payload = json.dumps(layout.metadata(), ensure_ascii=False, indent=2).encode()
+            media_type, filename = 'application/json', 'answer-sheet.layout.json'
+        elif format == 'zip':
+            output = BytesIO()
+            with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
+                archive.writestr('answer-sheet.pdf', render_pdf(layout))
+                archive.writestr('answer-sheet.layout.json', json.dumps(layout.metadata(), ensure_ascii=False, indent=2))
+            payload, media_type, filename = output.getvalue(), 'application/zip', 'answer-sheet.zip'
+        else:
+            raise HTTPException(404, 'Unknown export format')
+        return Response(payload, media_type=media_type,
+                        headers={'Content-Disposition': f'attachment; filename="{filename}"'})
+
+    dist = Path(__file__).resolve().parents[1] / 'dist'
+    if (dist / 'index.html').is_file():
+        app.mount('/assets', StaticFiles(directory=dist / 'assets'), name='assets')
+
+        @app.get('/', include_in_schema=False)
+        def frontend() -> FileResponse:
+            return FileResponse(dist / 'index.html')
+
+    return app
+
+
+def local_app() -> FastAPI:
+    return create_app(Path(os.environ.get('OMNIGRADE_DB', 'omni.sqlite3')))

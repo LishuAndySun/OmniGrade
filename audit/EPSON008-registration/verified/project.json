@@ -1,0 +1,672 @@
+{
+  "exam": {
+    "id": "5907e08df38d41b7ab5e0cedb70db844",
+    "name": "Test",
+    "subtitle": "Test",
+    "description": "",
+    "duration": 75,
+    "total_score": 100.0,
+    "status": "ready",
+    "fields": [
+      {
+        "id": "name",
+        "label": "Student name"
+      },
+      {
+        "id": "student_id",
+        "label": "Student ID"
+      },
+      {
+        "id": "room",
+        "label": "Examination room"
+      },
+      {
+        "id": "seat",
+        "label": "Seat number"
+      }
+    ],
+    "sections": [
+      {
+        "id": "objective",
+        "label": "Part A / Objective"
+      },
+      {
+        "id": "written",
+        "label": "Part B / Written"
+      }
+    ],
+    "questions": [
+      {
+        "id": "single-1",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "38c6bf46-875a-46af-8221-5bb88d224aa4",
+          "638cd9d9-58ca-408c-b896-14c5704923c0",
+          "d0651c14-2d8e-460a-8b54-767e7e80a1f2",
+          "47d5c441-7ba5-4a59-9047-f82c98653a59"
+        ],
+        "answer_key": {
+          "correct_option_id": "638cd9d9-58ca-408c-b896-14c5704923c0"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-2",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "887eded5-eb4b-4d64-9a2c-5e01af311f8e",
+          "85baee17-5e2f-4f33-9a50-ceef698a2054",
+          "b079f618-0ff7-470a-ae04-936c6d7bfed8",
+          "e1a72d30-abf9-478e-9e1e-c888dd2ac6cf"
+        ],
+        "answer_key": {
+          "correct_option_id": "b079f618-0ff7-470a-ae04-936c6d7bfed8"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-3",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "e449e84f-4467-4558-b4aa-d4630d84cbf8",
+          "4224a67c-b9aa-44ca-b0fc-aa2933c9a969",
+          "23eb7557-a0f9-4292-90f2-aac0af9c3edd",
+          "37fc6345-fd80-4915-82c6-bef25d9e2b9e"
+        ],
+        "answer_key": {
+          "correct_option_id": "e449e84f-4467-4558-b4aa-d4630d84cbf8"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-4",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "019e6655-248e-4f68-9a00-1e7d21a5eea5",
+          "f2e99e68-2441-4522-86bb-a92bb7846f4d",
+          "a1b2d9d9-6569-442f-8a90-57c87f6b7585",
+          "6624d44c-3ea5-45bc-897e-8e9b6a77b227"
+        ],
+        "answer_key": {
+          "correct_option_id": "6624d44c-3ea5-45bc-897e-8e9b6a77b227"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-5",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "9b1d3444-d1a5-4fe2-888a-0d653ac36f61",
+          "647afe1f-e547-4f3f-8c25-c9d940fa979b",
+          "7ff1da7b-9988-48cb-8de3-2fce59af7b5e",
+          "b7a3c679-58cf-4119-899e-ae87f7d889f2"
+        ],
+        "answer_key": {
+          "correct_option_id": "647afe1f-e547-4f3f-8c25-c9d940fa979b"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-6",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "cd13d867-ceec-48ce-b98e-00cbc7825911",
+          "9f6622fb-73e3-42cc-bd87-5a0179bc85ce",
+          "2b3327b0-2879-450e-bff5-858fcfe33b6d",
+          "5a7f6d88-2a5e-47d6-91b7-79da8a559100"
+        ],
+        "answer_key": {
+          "correct_option_id": "2b3327b0-2879-450e-bff5-858fcfe33b6d"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-7",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "6d5b6495-a600-4bc7-b99f-31c9d98d71e9",
+          "30daf584-dd04-466b-b2af-8006f521a757",
+          "3773fd40-a748-437e-9ab9-bf39acd640e7",
+          "9757d78f-b266-4d32-b702-9dfd4b0a1776"
+        ],
+        "answer_key": {
+          "correct_option_id": "3773fd40-a748-437e-9ab9-bf39acd640e7"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-8",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "d597e0c7-1f91-4417-907b-0e514a706250",
+          "08c798c2-2597-4490-8e03-9f671af7d9f8",
+          "253217e6-a548-4c5e-b433-764c94bdc627",
+          "4d926acf-dd1b-4ff7-a993-d06c56febe5b"
+        ],
+        "answer_key": {
+          "correct_option_id": "4d926acf-dd1b-4ff7-a993-d06c56febe5b"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-9",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "58386d87-54b9-4b76-acd8-51d9a61fded3",
+          "7f7ca04d-d9b5-4701-a6c6-d4b36418c7c4",
+          "257f4c01-c024-4d61-bce4-ed26165e2281",
+          "161bef4e-6ed0-48ad-9e68-2ce63286a55c"
+        ],
+        "answer_key": {
+          "correct_option_id": "58386d87-54b9-4b76-acd8-51d9a61fded3"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "single-10",
+        "number": "",
+        "title": "",
+        "kind": "single_choice",
+        "score": 2.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [
+          "0426f556-ad9b-4ca0-b4fc-ca7145e1d277",
+          "a49427c9-b2b8-4fd3-bd8d-8a37476396b3",
+          "36fce481-f24e-493b-8d39-06a66dca5cf9",
+          "9f709cc3-eab9-427a-98c1-1aed81860ccc"
+        ],
+        "answer_key": {
+          "correct_option_id": "0426f556-ad9b-4ca0-b4fc-ca7145e1d277"
+        },
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": null
+      },
+      {
+        "id": "multi-1",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": {
+          "correct_options": [
+            "A",
+            "E"
+          ],
+          "default_score": 0.0,
+          "rules": [
+            {
+              "score": 4.0,
+              "conditions": [
+                {
+                  "variable": "is_exact_match",
+                  "operator": "==",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "score": 0.0,
+              "conditions": [
+                {
+                  "variable": "incorrect_selected_count",
+                  "operator": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "multi-2",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": {
+          "correct_options": [
+            "A",
+            "B"
+          ],
+          "default_score": 0.0,
+          "rules": [
+            {
+              "score": 4.0,
+              "conditions": [
+                {
+                  "variable": "is_exact_match",
+                  "operator": "==",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "score": 0.0,
+              "conditions": [
+                {
+                  "variable": "incorrect_selected_count",
+                  "operator": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "multi-3",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": {
+          "correct_options": [
+            "A",
+            "E"
+          ],
+          "default_score": 0.0,
+          "rules": [
+            {
+              "score": 4.0,
+              "conditions": [
+                {
+                  "variable": "is_exact_match",
+                  "operator": "==",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "score": 0.0,
+              "conditions": [
+                {
+                  "variable": "incorrect_selected_count",
+                  "operator": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "multi-4",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": {
+          "correct_options": [
+            "E",
+            "A"
+          ],
+          "default_score": 0.0,
+          "rules": [
+            {
+              "score": 4.0,
+              "conditions": [
+                {
+                  "variable": "is_exact_match",
+                  "operator": "==",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "score": 0.0,
+              "conditions": [
+                {
+                  "variable": "incorrect_selected_count",
+                  "operator": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "multi-5",
+        "number": "",
+        "title": "",
+        "kind": "multiple_choice",
+        "score": 4.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "objective",
+        "scoring": {
+          "correct_options": [
+            "A",
+            "B",
+            "C"
+          ],
+          "default_score": 0.0,
+          "rules": [
+            {
+              "score": 4.0,
+              "conditions": [
+                {
+                  "variable": "is_exact_match",
+                  "operator": "==",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "score": 0.0,
+              "conditions": [
+                {
+                  "variable": "incorrect_selected_count",
+                  "operator": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "fill-1",
+        "number": "",
+        "title": "",
+        "kind": "fill_blank",
+        "score": 5.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 2,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "written",
+        "scoring": null
+      },
+      {
+        "id": "fill-2",
+        "number": "",
+        "title": "",
+        "kind": "fill_blank",
+        "score": 5.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 2,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "written",
+        "scoring": null
+      },
+      {
+        "id": "fill-3",
+        "number": "",
+        "title": "",
+        "kind": "fill_blank",
+        "score": 5.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 2,
+        "width_mm": null,
+        "height_mm": 32.0,
+        "section_id": "written",
+        "scoring": null
+      },
+      {
+        "id": "essay-1",
+        "number": "",
+        "title": "Show your reasoning",
+        "kind": "written",
+        "score": 20.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 70.0,
+        "section_id": "written",
+        "scoring": null
+      },
+      {
+        "id": "essay-2",
+        "number": "",
+        "title": "Explain your conclusion",
+        "kind": "written",
+        "score": 25.0,
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "option_ids": [],
+        "answer_key": null,
+        "blanks": 1,
+        "width_mm": null,
+        "height_mm": 70.0,
+        "section_id": "written",
+        "scoring": null
+      }
+    ]
+  },
+  "template": {
+    "id": "a7d00687b7da4b9a899a94bcb1d0d0bf",
+    "name": "A4 three-column practice",
+    "orientation": "portrait",
+    "columns": 3,
+    "margin_mm": 14.0,
+    "gap_mm": 4.0,
+    "spacing_mm": 2.0,
+    "align": "left",
+    "header": "",
+    "footer": "Mathematics / Form A",
+    "numbering": true,
+    "minimum_pages": 1,
+    "placements": {}
+  }
+}
