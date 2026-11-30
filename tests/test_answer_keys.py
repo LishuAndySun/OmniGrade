@@ -15,6 +15,16 @@ def preview(client: TestClient, exam: Exam | dict, csv: str):
     return client.post('/api/answer-keys/preview', json={'exam': payload, 'csv': csv})
 
 
+def test_preview_maps_question_and_answer_columns_by_header_name(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
+    response = preview(client, Exam(), 'answer,题号\nA,1\nA|C,2\n')
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result['problems'] == []
+    assert result['answers'] == {'1': 'A', '2': 'A|C'}
+    assert [question['number'] for question in result['questions']] == ['1', '2']
+
+
 def test_preview_uses_draft_numbering_and_preserves_existing_rules(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
     project = Project.model_validate(client.post('/api/exams').json())
@@ -51,6 +61,8 @@ def test_preview_uses_draft_numbering_and_preserves_existing_rules(tmp_path: Pat
 
 
 @pytest.mark.parametrize(('csv', 'answers', 'message'), [
+    ('question\n1,A', {}, 'CSV header needs an answer column'),
+    ('question,kind,answer\n1,single_choice,A', {'1': 'A'}, ''),
     ('question,answer\n1,A\n1,B', {'1': 'A'}, 'Duplicate answer'),
     ('question,answer\n1,A\n2,B', {'1': 'A'}, 'only choice questions take an answer key'),
     ('question,answer\n1,A\n99,Z', {'1': 'A'}, 'option labels A–L'),
@@ -65,9 +77,16 @@ def test_preview_reports_rows_it_cannot_apply(
     client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
     exam = Exam(questions=[Question(), Question(kind='written'), Question(kind='multiple_choice')])
     response = preview(client, exam, csv)
+    if csv.splitlines()[0] == 'question':
+        assert response.status_code == 422, response.text
+        assert message in response.json()['detail']
+        return
     assert response.status_code == 200, response.text
     result = response.json()
     assert result['answers'] == answers
+    if not message:
+        assert result['problems'] == []
+        return
     assert len(result['problems']) == 1
     assert message in result['problems'][0]['message']
 

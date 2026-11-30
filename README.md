@@ -36,7 +36,7 @@ To capture a local OMR audit, run `python -m tools.audit_omr --image <scan> --ex
 
 In **Examination editor → Questions**, choose **Import answer key CSV** to create questions and set answer keys in one import. **Example CSV** includes placeholder answers for the current choice questions, or sample rows that create questions if the exam has no choice questions. Replace the placeholders with the real key. The checked-in [answer-key.all-formats.csv](examples/answer-key.all-formats.csv) covers every supported row format, and [answer-key.example.csv](examples/answer-key.example.csv) matches the built-in practice exam.
 
-The file must be UTF-8 CSV. The first column is the question number (`question`, `题号`, or `number`). Optional columns are `answer`/`答案`, `kind`/`题型`, `score`/`分值`, `blanks`/`空数`, and `title`/`题目`. A trailing dot after the number is ignored. Quote fields that contain a comma or double quote.
+The file must be UTF-8 CSV with a question-number column (`question`, `题号`, `number`, or a supported alias) and an answer column (`answer`, `答案`, or a supported alias). Columns may be reordered. Optional `kind`, `score`, `blanks`, and `title` columns can appear in any order; subjective-only imports may omit `answer` when `kind` is present. A trailing dot after the question number is ignored. Quote fields that contain a comma or double quote.
 
 | Column | Meaning |
 | --- | --- |

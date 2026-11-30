@@ -112,8 +112,8 @@ def _roles(names: list[str]) -> list[str | None]:
 
 def _cells(row: list[str], roles: list[str | None]) -> dict[str, list[str]]:
     cells: dict[str, list[str]] = {}
-    for index, value in enumerate(row[1:], start=1):
-        role = roles[index - 1] if index - 1 < len(roles) else 'answer'
+    for index, value in enumerate(row):
+        role = roles[index] if index < len(roles) else 'answer'
         text = value.strip()
         if role and text:
             cells.setdefault(role, []).append(text)
@@ -211,23 +211,27 @@ def import_answer_keys(
     reader = csv.reader(StringIO(content.removeprefix('\ufeff'), newline=''), strict=True)
     try:
         header = [cell.strip().lower() for cell in next(reader, [])]
-        if not header or header[0] not in QUESTION_HEADERS:
-            raise ValueError('CSV header must start with a question column, for example question,answer.')
-        roles = _roles(header[1:])
+        if not header:
+            raise ValueError('CSV header needs a question column, for example question,answer.')
+        question_index = next((index for index, name in enumerate(header) if name in QUESTION_HEADERS), None)
+        if question_index is None:
+            raise ValueError('CSV header needs a question column, for example question,answer.')
+        roles = _roles(header)
+        roles[question_index] = 'question'
         if 'answer' not in roles and 'kind' not in roles:
             raise ValueError('CSV header needs an answer column, or a kind column to create subjective questions.')
         for row in reader:
             if not row or not any(cell.strip() for cell in row):
                 continue
             line = reader.line_num
-            number = row[0].strip().rstrip('.').strip()
+            cells = _cells(row, roles)
+            number = next(iter(cells.get('question', [])), '').rstrip('.').strip()
             if number and number in seen:
                 problems.append(ImportProblem(
                     line=line, message=f'Duplicate answer for question {number!r}; the first row was kept.',
                 ))
                 continue
             seen.add(number)
-            cells = _cells(row, roles)
             answer = '|'.join(cells.get('answer', []))
             kind_text = next(iter(cells.get('kind', [])), '')
             raw_score = next(iter(cells.get('score', [])), '')
