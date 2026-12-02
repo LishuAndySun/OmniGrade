@@ -12,6 +12,26 @@ from backend.layout import PT
 from backend.models import Project, Question
 
 
+def test_candidate_roster_reimport_keeps_existing_qr_tokens(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / 'roster.sqlite3'))
+    imported = client.post('/api/candidates/import', json={
+        'csv': '\ufeffName,ID\n张三,001\nStudent Two,002\n', 'candidates': [],
+    })
+    assert imported.status_code == 200, imported.text
+    first = imported.json()
+    updated = client.post('/api/candidates/import', json={
+        'csv': 'ID,Name\n001,张三甲\n003,Student Three\n', 'candidates': first,
+    })
+    assert updated.status_code == 200, updated.text
+    assert updated.json()[0] == {**first[0], 'display_name': '张三甲'}
+    assert [item['external_id'] for item in updated.json()] == ['001', '003']
+    duplicate = client.post('/api/candidates/import', json={
+        'csv': 'ID,Name\n001,One\n001,Two\n', 'candidates': first,
+    })
+    assert duplicate.status_code == 422
+    assert 'Line 3' in duplicate.json()['detail']
+
+
 def test_workflow_and_pdf(tmp_path: Path) -> None:
     db = tmp_path / 'exam.sqlite3'
     client = TestClient(create_app(db))

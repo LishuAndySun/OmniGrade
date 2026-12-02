@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import tempfile
 from io import BytesIO
 from pathlib import Path
 
@@ -12,19 +13,25 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.api import create_app
-from backend.layout import build_layout
-from backend.models import Exam, Project, Question
+from backend.candidate_qr import read_candidate_qr
+from backend.layout import PT, build_layout
+from backend.models import Candidate, Exam, Project, Question, Template
 from backend.pdf import render_pdf
 from backend.scanning import process_scan
 from backend.store import Store
 
 
-def _filled_scan(project: Project, selected: dict[str, set[str]]) -> bytes:
+def _filled_scan(project: Project, selected: dict[str, set[str]], *, mark_identity: bool = False) -> bytes:
     layout = build_layout(project)
     with pymupdf.open(stream=render_pdf(layout), filetype='pdf') as document:
         for page_index, page in enumerate(document):
             spec = layout.metadata()['pages'][page_index]
             for element in spec['elements']:
+                if mark_identity and element['type'] == 'student_field':
+                    area = element['answer_area']
+                    center = pymupdf.Point((area['x'] + area['width'] / 2) * page.rect.width,
+                                           (area['y'] + area['height'] / 2) * page.rect.height)
+                    page.draw_circle(center, 2, color=(0, 0, 1), fill=(0, 0, 1))
                 qid = element['element_id'].removeprefix('question:')
                 options = selected.get(qid, set())
                 for bubble in element.get('bubbles', []):
@@ -60,12 +67,25 @@ def test_scan_pdf_omr_review_crops_and_score_restore(tmp_path: Path) -> None:
         **project.exam.model_dump(mode='json'), 'id': exam_id,
     }})
     assert client.put(f'/api/exams/{exam_id}', json=project.model_dump(mode='json')).status_code == 200
-    pdf = _filled_scan(project, {single.id: {'A'}, multiple.id: {'B', 'C'}})
+    pdf = _filled_scan(project, {single.id: {'A'}, multiple.id: {'B', 'C'}}, mark_identity=True)
     response = client.post('/api/scans', data={'examination_id': exam_id},
                            files={'file': ('answer.pdf', pdf, 'application/pdf')})
     assert response.status_code == 201, response.text
     session = response.json()
     assert session['pages'][0]['status'] == 'matched'
+    assert session['candidate']['status'] == 'unconfirmed'
+    candidate_crops = session['candidate_field_crops']
+    assert {(crop['field_id'], crop['label']) for crop in candidate_crops} == {
+        (field.id, field.label) for field in project.exam.fields
+    }
+    assert candidate_crops
+    for crop in candidate_crops:
+        image_response = client.get(f"/api/scans/{session['id']}/files/{crop['file_key']}")
+        assert image_response.status_code == 200
+        image = cv2.imdecode(np.frombuffer(image_response.content, dtype=np.uint8), cv2.IMREAD_COLOR)
+        assert image is not None
+        blue, green, red = cv2.split(image)
+        assert np.any((blue > 200) & (green < 80) & (red < 80))
     answers = {answer['question_id']: answer for answer in session['answers']}
     assert answers[single.id]['status'] == 'recognized'
     assert answers[single.id]['selected_options'] == ['A']
@@ -103,7 +123,63 @@ def test_scan_pdf_omr_review_crops_and_score_restore(tmp_path: Path) -> None:
         'source': 'unknown', 'reviewed_by': 'Teacher',
     })
     assert candidate.status_code == 200
-    assert candidate.json()['candidate']['external_id'] == 'student-7'
+    restored_identity = reopened.get(f"/api/scans/{session['id']}").json()
+    assert restored_identity['candidate']['external_id'] == 'student-7'
+    assert restored_identity['candidate']['display_name'] == 'Student'
+    assert restored_identity['candidate']['source'] == 'manual'
+    assert restored_identity['candidate_field_crops'] == candidate_crops
+
+
+@pytest.mark.parametrize('mode', ['preprinted', 'sticker'])
+def test_candidate_qr_print_and_scan(tmp_path: Path, mode: str) -> None:
+    db = tmp_path / 'candidate.sqlite3'
+    client = TestClient(create_app(db))
+    exam_id = client.post('/api/exams').json()['exam']['id']
+    roster = [Candidate(external_id=f'{index:03}', display_name=f'Student {index}') for index in range(1, 18)]
+    project = Project(exam=Exam(id=exam_id, status='finished', candidate_qr_mode=mode, candidates=roster),
+                      template=Template(minimum_pages=2))
+    payload = project.model_dump(mode='json')
+    response = client.put(f'/api/exams/{exam_id}', json=payload)
+    assert response.status_code == 200, response.text
+    assert TestClient(create_app(db)).get(f'/api/exams/{exam_id}').json() == payload
+    pdf = client.post('/api/export/pdf', json=payload)
+    assert pdf.status_code == 200, pdf.text
+    output = BytesIO()
+    with pymupdf.open(stream=pdf.content, filetype='pdf') as sheets:
+        if mode == 'preprinted':
+            assert len(sheets) == 2 * len(roster)
+            assert 'ID: 001' in sheets[0].get_text()
+            assert 'Name: Student 2' in sheets[2].get_text()
+            sheets.select([0, 1])
+        else:
+            assert len(sheets) == 2
+            assert 'Paste candidate QR label here' in sheets[0].get_text()
+            labels = client.post('/api/export/qr-labels', json=payload)
+            assert labels.status_code == 200, labels.text
+            with pymupdf.open(stream=labels.content, filetype='pdf') as stickers:
+                assert len(stickers) == 2
+                assert 'ID: 017' in stickers[1].get_text()
+                area = build_layout(project).candidate_label
+                assert area is not None
+                sheets[0].show_pdf_page(pymupdf.Rect(area.x * PT, area.y * PT, area.right * PT, area.bottom * PT),
+                                        stickers, 0, clip=pymupdf.Rect(12 * PT, 13 * PT, 102 * PT, 43 * PT))
+        sheets.save(output)
+    scan = client.post('/api/scans', data={'examination_id': exam_id},
+                       files={'file': ('candidate.pdf', output.getvalue(), 'application/pdf')})
+    assert scan.status_code == 201, scan.text
+    assert scan.json()['candidate'] == {
+        'candidate_id': roster[0].id, 'external_id': '001', 'display_name': 'Student 1',
+        'source': 'qr', 'status': 'confirmed', 'reviewed_by': None,
+    }
+    if mode == 'preprinted':
+        with pymupdf.open(stream=pdf.content, filetype='pdf') as sheets:
+            sheets.select([0, 3])
+            mixed = sheets.tobytes()
+        result = client.post('/api/scans', data={'examination_id': exam_id},
+                             files={'file': ('mixed.pdf', mixed, 'application/pdf')})
+        assert result.status_code == 201, result.text
+        assert result.json()['candidate']['status'] == 'conflict'
+        assert result.json()['candidate']['candidate_id'] is None
 
 
 def test_scan_unconfigured_and_missing_markers_are_not_scored(tmp_path: Path) -> None:
@@ -127,14 +203,19 @@ def test_scan_unconfigured_and_missing_markers_are_not_scored(tmp_path: Path) ->
 
 def test_legacy_project_payload_still_opens_for_scanning(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path / 'legacy.sqlite3'))
-    project = client.post('/api/exams').json()
+    project = client.post('/api/exams?sample=true').json()
+    project['exam'].pop('candidate_qr_mode')
+    project['exam'].pop('candidates')
     for question in project['exam']['questions']:
         question.pop('answer_key', None)
         question.pop('option_ids', None)
         question.pop('scoring', None)
     reopened = client.put(f"/api/exams/{project['exam']['id']}", json=project)
     assert reopened.status_code == 200
-    assert client.get(f"/api/exams/{project['exam']['id']}").json()['exam']['id'] == project['exam']['id']
+    assert reopened.json()['exam']['candidate_qr_mode'] == 'none'
+    assert reopened.json()['exam']['candidates'] == []
+    layout = client.post('/api/layout', json=project).json()
+    assert all('candidate_qr_area' not in page for page in layout['pages'])
 
 
 def test_scan_uses_corner_marks_instead_of_large_boxes(tmp_path: Path) -> None:
@@ -190,3 +271,56 @@ def test_real_epson_scan_matches_visually_transcribed_marks(tmp_path: Path) -> N
     assert audit['omr_engine'].startswith('omrkit/')
     assert all('combined_score' in option and 'ink_score' in option
                for question in audit['pages'][0]['questions'] for option in question['option_rois'])
+
+
+def _degraded_scan_page(project: Project, candidate: Candidate | None, *, dpi: int, sigma: float,
+                        angle: float) -> np.ndarray:
+    roster = [candidate] if candidate else None
+    with pymupdf.open(stream=render_pdf(build_layout(project), roster), filetype='pdf') as document:
+        page = document[0]
+        pixmap = page.get_pixmap(matrix=pymupdf.Matrix(dpi / 72, dpi / 72), alpha=False)
+        image = cv2.imdecode(np.frombuffer(pixmap.tobytes('png'), dtype=np.uint8), cv2.IMREAD_COLOR)
+    image = cv2.GaussianBlur(image, (0, 0), sigma)
+    height, width = image.shape[:2]
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1)
+    return cv2.warpAffine(image, matrix, (width, height), borderValue=(255, 255, 255))
+
+
+def test_candidate_qr_survives_blurry_scans() -> None:
+    exam = Exam(candidate_qr_mode='preprinted',
+                candidates=[Candidate(external_id='007', display_name='Li Shu')])
+    project = Project(exam=exam, template=Template(minimum_pages=1))
+    candidate = exam.candidates[0]
+    for dpi, sigma, angle in ((150, 1.5, 0), (200, 2.0, 0), (300, 2.5, -2)):
+        image = _degraded_scan_page(project, candidate, dpi=dpi, sigma=sigma, angle=angle)
+        scan = Path(tempfile.mkdtemp()) / f'scan-{dpi}.png'
+        assert cv2.imwrite(str(scan), image)
+        session = process_scan(scan, scan.name, f'qr-{dpi}', project, scan.parent)
+        assert session.pages[0].status == 'matched', session.errors
+        assert session.candidate.status == 'confirmed', f'{dpi} dpi, sigma {sigma}'
+        assert session.candidate.candidate_id == candidate.id
+        audit = json.loads((scan.parent / f'qr-{dpi}' / 'audit.json').read_text(encoding='utf-8'))
+        assert audit['qr'][0]['decoded'] is True
+        assert audit['qr'][0]['payload'] == f'OG1:{candidate.id}'
+        assert (scan.parent / f'qr-{dpi}' / audit['qr'][0]['crop']).is_file()
+
+
+def test_candidate_qr_without_readable_label_is_not_guessed() -> None:
+    exam = Exam(candidate_qr_mode='sticker',
+                candidates=[Candidate(external_id='007', display_name='Li Shu')])
+    project = Project(exam=exam, template=Template(minimum_pages=1))
+    # Sticker mode without a pasted label: the placeholder box must never invent a candidate.
+    image = _degraded_scan_page(project, None, dpi=150, sigma=1.0, angle=0)
+    scan = Path(tempfile.mkdtemp()) / 'unreadable.png'
+    assert cv2.imwrite(str(scan), image)
+    session = process_scan(scan, scan.name, 'qr-unreadable', project, scan.parent)
+    assert session.candidate.status == 'unconfirmed'
+    assert session.candidate.candidate_id is None
+    audit = json.loads((scan.parent / 'qr-unreadable' / 'audit.json').read_text(encoding='utf-8'))
+    assert audit['qr'][0]['decoded'] is False
+    assert audit['qr'][0]['payload'] is None
+
+
+def test_blank_crop_does_not_decode_a_candidate_qr() -> None:
+    assert read_candidate_qr(np.full((120, 360, 3), 255, dtype=np.uint8)) == ''
+    assert read_candidate_qr(np.zeros((0, 0, 3), dtype=np.uint8)) == ''

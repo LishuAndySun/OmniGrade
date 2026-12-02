@@ -99,7 +99,16 @@ textarea { resize: vertical; min-height: 65px; }
 .grading-heading > div { display: grid; gap: 3px; }
 .filter-control { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .filter-control select { min-width: 140px; }
-.candidate-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.candidate-review { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.candidate-crops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.candidate-crops figure { margin: 0; min-width: 0; }
+.candidate-crops figcaption { margin-bottom: 4px; }
+.candidate-crops img { display: block; max-width: 100%; border: 1px solid var(--line); background: white; }
+.candidate-qr { margin-top: 8px; }
+.candidate-qr summary { cursor: pointer; }
+.candidate-qr .candidate-crops { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.candidate-sources { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.candidate-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 12px; }
 .candidate-fields .field { flex: 1 1 170px; margin: 0; }
 .subjective-item { display: grid; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .subjective-item .section-heading { max-width: none; margin: 0; }

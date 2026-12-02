@@ -105,7 +105,9 @@ function ScoringEditor({ question, change }: { question: Question; change: (poli
   </div>;
 }
 
-function ExamEditor({ exam, change }: { exam: Exam; change: (exam: Exam) => void }) {
+function ExamEditor({ exam, change, onClearQuestions }: {
+  exam: Exam; change: (exam: Exam) => void; onClearQuestions: () => void;
+}) {
   const [selected, select] = useState<string | undefined>(exam.questions[0]?.id);
   const [bulkSelected, setBulkSelected] = useState<string[]>([]);
   const [bulkPreview, setBulkPreview] = useState(false);
@@ -189,7 +191,7 @@ function ExamEditor({ exam, change }: { exam: Exam; change: (exam: Exam) => void
           <Field label="Total score"><input type="number" min="0" step="any" value={exam.total_score} onChange={event => patch({ total_score: +event.target.value })} /></Field>
         </div>
         <Field label="Status"><select value={exam.status} onChange={event => patch({ status: event.target.value as Exam['status'] })}>
-          <option value="draft">Draft</option><option value="ready">Ready</option></select></Field>
+          <option value="draft">Draft</option><option value="ready">Ready</option><option value="finished">Finished</option></select></Field>
       </section>
       <section><h2>Student fields</h2>
         {exam.fields.map((field, position) => <div className="inline-row" key={field.id}>
@@ -214,6 +216,18 @@ function ExamEditor({ exam, change }: { exam: Exam; change: (exam: Exam) => void
       <div className="inline-row"><select aria-label="New question type" value={kind} onChange={event => setKind(event.target.value as Kind)}>
         {Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select><Button onClick={addQuestion}><Plus size={15} /> Add question</Button></div>
+      <div className="inline-row">
+        <Button type="button" color="red" variant="soft" disabled={!exam.questions.length} onClick={() => {
+          if (!window.confirm(`Clear all ${exam.questions.length} question(s) from “${exam.name || 'Untitled examination'}”? Save the examination to keep this change.`)) return;
+          onClearQuestions();
+          select(undefined);
+          setBulkSelected([]);
+          setBulkPreview(false);
+          setReplacePolicies(true);
+          setBulkAnswers({});
+          setBulkResult('');
+        }}><Trash2 size={15} /> Clear all questions</Button>
+      </div>
       {exam.questions.length === 0 && <p className="muted">No questions yet.</p>}
       <div className="question-list">{exam.questions.map((item, position) => <div className={`question-row-wrap${item.kind === 'multiple_choice' ? '' : ' without-checkbox'}`} key={item.id}>
         {item.kind === 'multiple_choice' && <input type="checkbox" aria-label={`Select question ${numbers[position]} for bulk scoring`}
@@ -352,16 +366,33 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
   const [draftBlankScores, setDraftBlankScores] = useState<Record<string, Record<number, string>>>({});
   const [candidateName, setCandidateName] = useState('');
   const [candidateId, setCandidateId] = useState('');
+  const [editingCandidateId, setEditingCandidateId] = useState<string>();
   const [filter, setFilter] = useState<'all' | 'pending' | 'graded' | 'review'>('all');
   const [uploading, setUploading] = useState(false);
+  const automaticIdentity = active?.candidate.status === 'confirmed' &&
+    ['qr', 'barcode'].includes(active.candidate.source);
+  const showCandidateForm = !automaticIdentity || editingCandidateId === active?.id;
+  const manualScores = active?.manual_scores;
+  const manualGrades = active?.manual_grades;
   useEffect(() => {
-    setDraftScores(Object.fromEntries(Object.entries(active?.manual_scores ?? {}).map(([id, score]) => [id, String(score)])));
-    setDraftComments(Object.fromEntries(Object.entries(active?.manual_grades ?? {}).map(([id, grade]) => [id, grade.comment])));
-    setDraftBlankScores(Object.fromEntries(Object.entries(active?.manual_grades ?? {}).map(([id, grade]) =>
+    setDraftScores(Object.fromEntries(Object.entries(manualScores ?? {}).map(([id, score]) => [id, String(score)])));
+    setDraftComments(Object.fromEntries(Object.entries(manualGrades ?? {}).map(([id, grade]) => [id, grade.comment])));
+    setDraftBlankScores(Object.fromEntries(Object.entries(manualGrades ?? {}).map(([id, grade]) =>
       [id, Object.fromEntries(Object.entries(grade.blank_scores ?? {}).map(([index, score]) => [Number(index), String(score)]))])));
-    setCandidateName(active?.candidate?.display_name ?? '');
-    setCandidateId(active?.candidate?.external_id ?? '');
-  }, [active]);
+  }, [manualScores, manualGrades]);
+  const identity = active?.candidate;
+  const scanId = active?.id;
+  const candidateChanged = candidateId.trim() !== (identity?.external_id ?? '') ||
+    candidateName.trim() !== (identity?.display_name ?? '');
+  const candidateCrops = active?.candidate_field_crops ?? [];
+  const qrCrops = active?.candidate_qr_crops ?? [];
+  const originalFileKey = active?.original_path?.split(/[\\/]/).pop();
+  const matchedPages = active?.pages.filter(page => page.status === 'matched') ?? [];
+  useEffect(() => {
+    setCandidateName(identity?.display_name ?? '');
+    setCandidateId(identity?.external_id ?? '');
+    setEditingCandidateId(undefined);
+  }, [scanId, identity?.display_name, identity?.external_id, identity?.source, identity?.status]);
   async function upload(file?: File) {
     if (!file || !examId) return;
     setUploading(true);
@@ -397,13 +428,14 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
     setSessions(sessions.map(item => item.id === result.id ? result : item));
   }
   async function saveCandidate() {
-    if (!active) return;
+    if (!active || !candidateId.trim()) return;
     const result = await api<ScanSession>(`/scans/${active.id}/candidate`, 'PUT', {
-      candidate_id: null, external_id: candidateId || null, display_name: candidateName,
-      source: 'manual', status: candidateId ? 'confirmed' : 'unconfirmed', reviewed_by: candidateName || null,
+      candidate_id: null, external_id: candidateId.trim(), display_name: candidateName.trim(),
+      source: 'manual', status: 'confirmed', reviewed_by: null,
     });
-    setActive(result);
+    setActive({ ...result, manual_scores: active.manual_scores, manual_grades: active.manual_grades });
     setSessions(sessions.map(item => item.id === result.id ? result : item));
+    setEditingCandidateId(undefined);
   }
   return <div className="scan-workspace">
     <section><h2>Import scan</h2>
@@ -433,6 +465,9 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
         {examSessions.map(session => <button type="button" className="scan-session" key={session.id} disabled={busy}
           aria-pressed={active?.id === session.id} onClick={() => perform(async () => setActive(await api<ScanSession>(`/scans/${session.id}`)))}>
           <strong>{session.original_filename}</strong><span>{session.status} · {session.pages.length} pages</span>
+          {session.candidate.status === 'confirmed' && <span>
+            {[session.candidate.display_name, session.candidate.external_id].filter(Boolean).join(' · ')}
+          </span>}
         </button>)}
       </section>
       <section className="grade-panel">
@@ -440,6 +475,46 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
           <div className="section-heading"><div><h2>{active.original_filename}</h2><span className="muted">{active.status} · Total {active.total_score} pts</span></div></div>
           {active.errors.map((item, index) => <p role="alert" className="error" key={index}>{item}</p>)}
           <div className="page-status">{active.pages.map(page => <span key={page.page}>Page {page.page}: {page.status}{page.error ? ` · ${page.error}` : ''}</span>)}</div>
+          <div className="candidate-review">
+            <h3>Candidate identity</h3>
+            {automaticIdentity ? <p>
+              <strong>{active.candidate.display_name} · {active.candidate.external_id}</strong>{' '}
+              <span className="muted">Matched by {active.candidate.source === 'qr' ? 'QR' : 'barcode'}</span>
+            </p> : active.candidate.status === 'confirmed' ? <p className="muted">Identity confirmed manually.</p> :
+              <p className="muted">{active.candidate.source === 'qr' ? ({
+                unconfirmed: 'No readable candidate QR. Confirm the identity manually.',
+                unknown: 'QR does not match this examination’s roster. Confirm the identity manually.',
+                conflict: 'Different candidate QRs found. Check the uploaded pages before confirming.',
+              })[active.candidate.status] : 'Read the handwritten fields and confirm the candidate identity.'}</p>}
+            {!!qrCrops.length && <details className="candidate-qr"><summary>
+              QR readout · {qrCrops.filter(crop => crop.decoded).length} of {qrCrops.length} page(s) decoded
+            </summary>
+              <div className="candidate-crops">{qrCrops.map(crop => <figure key={crop.file_key}>
+                <figcaption>Page {crop.page} · {crop.decoded ? 'decoded' : 'no QR decoded'}</figcaption>
+                <img alt={`Candidate QR area on page ${crop.page}`} src={`/api/scans/${active.id}/files/${crop.file_key}`} />
+              </figure>)}</div>
+            </details>}
+            {!showCandidateForm ? <Button disabled={busy} onClick={() => setEditingCandidateId(active.id)}>Correct identity</Button> : <>
+              {candidateCrops.length ? <div className="candidate-crops">{candidateCrops.map(crop => <figure key={crop.file_key}>
+                <figcaption>{crop.label} · Page {crop.page}</figcaption>
+                <img alt={`${crop.label} field on page ${crop.page}`} src={`/api/scans/${active.id}/files/${crop.file_key}`} />
+              </figure>)}</div> : <p className="muted">No field previews available. Check the scan to read the candidate information.</p>}
+              <div className="candidate-sources">
+                {!candidateCrops.length && matchedPages.map(page => <a key={page.page} href={`/api/scans/${active.id}/files/pages/${page.page}.png`} target="_blank" rel="noreferrer">View page {page.page}</a>)}
+                {originalFileKey && <a href={`/api/scans/${active.id}/files/${encodeURIComponent(originalFileKey)}`} download={active.original_filename}>Download original scan</a>}
+              </div>
+              <div className="candidate-fields">
+                <Field label="Candidate name"><input value={candidateName} disabled={busy} onChange={event => setCandidateName(event.target.value)} /></Field>
+                <Field label="Candidate ID"><input value={candidateId} disabled={busy} onChange={event => setCandidateId(event.target.value)} /></Field>
+                <Button disabled={busy || !candidateId.trim() || (active.candidate.status === 'confirmed' && !candidateChanged)} onClick={() => void perform(saveCandidate)}>Confirm identity</Button>
+                {automaticIdentity && <Button disabled={busy} onClick={() => {
+                  setCandidateName(active.candidate.display_name);
+                  setCandidateId(active.candidate.external_id ?? '');
+                  setEditingCandidateId(undefined);
+                }}>Cancel</Button>}
+              </div>
+            </>}
+          </div>
           <details className="objective-section"><summary>Objective answers ({active.answers.length})</summary>
             {active.answers.map(answer => <div className="answer-result" key={answer.question_id}>
               <strong>Q{questionNumbers.get(answer.question_id) ?? answer.question_id}</strong>
@@ -453,9 +528,6 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
               <option value="all">All</option><option value="pending">Pending</option><option value="graded">Graded</option><option value="review">Needs review</option>
             </select></label>
           </div>
-          <div className="candidate-fields"><Field label="Candidate name"><input value={candidateName} onChange={event => setCandidateName(event.target.value)} /></Field>
-            <Field label="Candidate ID"><input value={candidateId} onChange={event => setCandidateId(event.target.value)} /></Field>
-            <Button disabled={busy} onClick={() => void perform(saveCandidate)}>Confirm identity</Button></div>
           <div className="section-heading"><span>Answer regions</span>
             <Field label="Filter"><select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
               <option value="all">All</option><option value="pending">Pending</option><option value="graded">Graded</option><option value="review">Needs review</option>
@@ -529,7 +601,11 @@ function App() {
     setScreen('editor');
   }
 
-  function change(next: Project) { setProject(next); setDirty(true); setNotice(''); }
+  function change(next: Project | ((current: Project) => Project)) {
+    setProject(current => typeof next === 'function' ? current && next(current) : next);
+    setDirty(true);
+    setNotice('');
+  }
 
   function leave(target: 'exams' | 'templates') {
     setError('');
@@ -612,7 +688,12 @@ function App() {
           <Button disabled={busy} onClick={() => void perform(async () => {
             await api(`/templates/${libraryEdit.id}`, 'PUT', libraryEdit); await refresh(); setNotice('Template saved');
           })}><Save size={15} /> Save template</Button>{notice && <p role="status">{notice}</p>}</section>}</div>}
-        {screen === 'editor' && project && <ExamEditor key={`${project.exam.id}-${screen}`} exam={project.exam} change={exam => change({ ...project, exam })} />}
+        {screen === 'editor' && project && <ExamEditor key={`${project.exam.id}-${screen}`} exam={project.exam}
+          change={exam => change({ ...project, exam })} onClearQuestions={() => {
+            const placements = Object.fromEntries(Object.entries(project.template.placements)
+              .filter(([id]) => !id.startsWith('question:')));
+            change({ exam: { ...project.exam, questions: [] }, template: { ...project.template, placements } });
+          }} />}
         {screen === 'designer' && project && <Designer key={project.exam.id} project={project} templates={templates}
           change={change} refresh={refresh} />}
       </div>

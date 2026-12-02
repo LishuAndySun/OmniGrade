@@ -44,6 +44,131 @@ test('shows only scans for the selected examination', async ({ page }) => {
   await expect(page.getByText('No scans imported for this examination.')).toBeVisible();
 });
 
+test('adds a student from Candidate QR and exports a printable label', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New examination' }).click();
+  await page.getByRole('button', { name: 'Answer sheet designer' }).click();
+  const mode = page.getByLabel('Candidate QR mode');
+  await mode.selectOption('sticker');
+  const id = page.getByLabel('Student ID', { exact: true });
+  const name = page.getByLabel('Student Name', { exact: true });
+  const add = page.getByRole('button', { name: 'Add candidate' });
+  await expect(add).toBeDisabled();
+  await id.fill(' 001 ');
+  await name.fill(' 张三 ');
+  await add.click();
+  await expect(page.getByText('1 candidates', { exact: true })).toBeVisible();
+  await id.fill('001');
+  await name.fill('Duplicate');
+  await add.click();
+  await expect(page.getByText('This student ID is already in the roster.')).toBeVisible();
+
+  const savedResponse = page.waitForResponse(response =>
+    response.request().method() === 'PUT' && response.url().includes('/api/exams/'));
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  const saved = await savedResponse;
+  expect(saved.ok()).toBeTruthy();
+  const project: Project = await saved.json();
+  expect(project.exam.candidates).toEqual([{ id: expect.stringMatching(/^[0-9a-f]{32}$/), external_id: '001', display_name: '张三' }]);
+
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'QR labels PDF' }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe('candidate-qr-labels.pdf');
+  expect(await download.failure()).toBeNull();
+});
+
+test('reviews candidate identity from a QR match or handwritten fields', async ({ page }) => {
+  const response = await page.request.post('/api/exams?sample=true');
+  expect(response.ok()).toBeTruthy();
+  const project: Project = await response.json();
+  const question = project.exam.questions[0];
+  const manualScan: ScanSession = {
+    id: 'identity-manual', examination_id: project.exam.id, original_filename: 'handwritten.pdf', status: 'review',
+    pages: [], answers: [], subjective_crops: { [question.id]: ['crops/answer.png'] }, manual_scores: {}, manual_grades: {},
+    candidate_field_crops: [{ field_id: 'name', label: 'Name', page: 1, file_key: 'crops/candidate.png' }],
+    candidate_qr_crops: [{ page: 1, file_key: 'crops/candidate-qr.png', decoded: false }],
+    grade_history: [], errors: [], total_score: 0, updated_at: '',
+    candidate: { candidate_id: null, external_id: null, display_name: '', source: 'unknown', status: 'unconfirmed', reviewed_by: null },
+  };
+  const qrScan: ScanSession = {
+    ...manualScan, id: 'identity-qr', original_filename: 'qr.pdf',
+    candidate: { candidate_id: 'roster-1', external_id: '001', display_name: 'QR Student', source: 'qr', status: 'confirmed', reviewed_by: null },
+  };
+  await page.route('**/api/exams', route => route.fulfill({ json: [project] }));
+  await page.route('**/api/scans', route => route.fulfill({ json: [manualScan, qrScan] }));
+  await page.route('**/api/scans/identity-manual', route => route.fulfill({ json: manualScan }));
+  await page.route('**/api/scans/identity-qr', route => route.fulfill({ json: qrScan }));
+  await page.route('**/api/scans/identity-manual/candidate', route => {
+    const candidate = route.request().postDataJSON();
+    return route.fulfill({ json: { ...manualScan, candidate } });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Scans & grading' }).click();
+  await page.getByRole('button', { name: /qr\.pdf/ }).click();
+  await expect(page.locator('.candidate-review').getByText('QR Student · 001', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Candidate ID')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Correct identity' }).click();
+  await expect(page.getByLabel('Candidate ID')).toHaveValue('001');
+  await expect(page.getByRole('button', { name: 'Confirm identity' })).toBeDisabled();
+
+  await page.getByRole('button', { name: /handwritten\.pdf/ }).click();
+  await expect(page.getByRole('img', { name: 'Name field on page 1' })).toHaveAttribute('src', /crops\/candidate\.png$/);
+  await page.locator('.candidate-qr summary').click();
+  await expect(page.getByRole('img', { name: 'Candidate QR area on page 1' }))
+    .toHaveAttribute('src', /crops\/candidate-qr\.png$/);
+  const score = page.getByLabel(/^Score for question /);
+  await score.fill('1');
+  await page.getByLabel('Candidate name').fill(' Handwritten Student ');
+  await page.getByLabel('Candidate ID').fill(' 002 ');
+  await page.getByRole('button', { name: 'Confirm identity' }).click();
+  await expect(page.getByText('Identity confirmed manually.')).toBeVisible();
+  await expect(page.getByLabel('Candidate ID')).toHaveValue('002');
+  await expect(score).toHaveValue('1');
+});
+
+test('clears all questions only after confirmation and saves the empty examination', async ({ page }) => {
+  const created = await page.request.post('/api/exams?sample=true');
+  expect(created.ok()).toBeTruthy();
+  const project: Project = await created.json();
+  project.exam.name = 'Clear questions exam';
+  const fieldKey = `field:${project.exam.fields[0].id}`;
+  const questionKey = `question:${project.exam.questions[0].id}`;
+  const placement = { page: 1, x: 0.1, y: 0.3, width: 0.3, height: 0.1 };
+  project.template.placements = { [fieldKey]: placement, [questionKey]: placement };
+  const examUrl = `/api/exams/${project.exam.id}`;
+  expect((await page.request.put(examUrl, { data: project })).ok()).toBeTruthy();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Clear questions exam \d+ questions/ }).click();
+  const clear = page.getByRole('button', { name: 'Clear all questions' });
+  const empty = page.getByText('No questions yet.');
+  page.once('dialog', dialog => dialog.dismiss());
+  await clear.click();
+  await expect(empty).toBeHidden();
+
+  let confirmationMessage = '';
+  page.once('dialog', async dialog => {
+    confirmationMessage = dialog.message();
+    await dialog.accept();
+  });
+  await clear.click();
+  expect(confirmationMessage).toContain(`${project.exam.questions.length} question(s) from “Clear questions exam”`);
+  await expect(empty).toBeVisible();
+  await expect(clear).toBeDisabled();
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
+
+  const saved: Project = await (await page.request.get(examUrl)).json();
+  expect(saved.exam).toEqual({ ...project.exam, questions: [] });
+  expect(saved.template.placements).toEqual({ [fieldKey]: placement });
+  await page.reload();
+  await page.getByRole('button', { name: /^Clear questions exam 0 questions/ }).click();
+  await expect(empty).toBeVisible();
+});
+
 test('imports objective questions from CSV into an empty examination', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'New examination' }).click();

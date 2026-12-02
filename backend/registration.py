@@ -9,6 +9,7 @@ class Registration:
     image: np.ndarray
     source_centers: list[list[float]]
     target_centers: list[list[float]]
+    transform: np.ndarray
 
 
 def register_page(image: np.ndarray, width_mm: float, height_mm: float, markers: list[dict]) -> Registration:
@@ -56,4 +57,4 @@ def register_page(image: np.ndarray, width_mm: float, height_mm: float, markers:
         if not .5 * expected_area <= cv2.contourArea(projected) <= 1.65 * expected_area:
             raise ValueError('Detected corner marks do not match the template marker size after alignment')
     aligned = cv2.warpPerspective(image, transform, output_size, borderValue=(255, 255, 255))
-    return Registration(aligned, source.tolist(), destination.tolist())
+    return Registration(aligned, source.tolist(), destination.tolist(), transform)

@@ -10,8 +10,9 @@ import numpy as np
 import pymupdf
 from omrkit.models.scan import FieldReading
 
+from .candidate_qr import identify_candidate, read_candidate_qr, sample_candidate_qr
 from .layout import build_layout
-from .models import Project, ScanAnswer, ScanPage, ScanSession, numbered_questions
+from .models import CandidateFieldCrop, CandidateQrCrop, Project, ScanAnswer, ScanPage, ScanSession, numbered_questions
 from .omr import DETECTION, ENGINE, read_fields
 from .registration import register_page
 from .scoring import evaluate
@@ -97,6 +98,8 @@ def process_scan(path: Path, original_filename: str, session_id: str, project: P
     pages: list[ScanPage] = []
     answers: dict[str, ScanAnswer] = {}
     crops: dict[str, list[str]] = {}
+    candidate_field_crops: list[CandidateFieldCrop] = []
+    candidate_qr_crops: list[CandidateQrCrop] = []
     audit = {'source': original_filename, 'omr_engine': ENGINE,
              'omr_config': DETECTION.model_dump(), 'pages': []}
     errors: list[str] = []
@@ -113,6 +116,7 @@ def process_scan(path: Path, original_filename: str, session_id: str, project: P
                            original_path=str(path), status='error', errors=[str(error)],
                            updated_at=datetime.now(timezone.utc).isoformat())
     metadata_pages = layout.metadata()['pages']
+    candidate_codes: set[str] = set()
     for page_number, encoded in enumerate(images, 1):
         image = encoded
         if image is None:
@@ -148,8 +152,45 @@ def process_scan(path: Path, original_filename: str, session_id: str, project: P
                                    'reason': 'No matching template page', 'diagnostic': str(diagnostic_path)})
             continue
         spec = metadata_pages[page_number - 1]
+        if (area := spec.get('candidate_qr_area')) is not None:
+            height, width = aligned.shape[:2]
+            x0, y0 = round(area['x'] * width), round(area['y'] * height)
+            x1 = round((area['x'] + area['width']) * width)
+            y1 = round((area['y'] + area['height']) * height)
+            # Decode from the original scan first: the 8 px/mm alignment leaves too few pixels per
+            # QR module to survive print/scan blur, so the normalized crop is only a fallback.
+            try:
+                sampled = sample_candidate_qr(image, registration.transform, aligned.shape[:2], area)
+            except (ValueError, cv2.error):
+                sampled = aligned[y0:y1, x0:x1]
+            qr_crop_path = crops_dir / f'candidate-p{page_number}-qr.png'
+            cv2.imwrite(str(qr_crop_path), sampled)
+            code = read_candidate_qr(sampled)
+            origin = 'original'
+            if not code:
+                code, origin = read_candidate_qr(aligned[y0:y1, x0:x1]), 'aligned'
+            candidate_qr_crops.append(CandidateQrCrop(
+                page=page_number, file_key=f'crops/{qr_crop_path.name}', decoded=bool(code)))
+            audit.setdefault('qr', []).append({
+                'page': page_number, 'decoded': bool(code), 'decoded_from': origin if code else None,
+                'crop': f'crops/{qr_crop_path.name}', 'payload': code or None,
+            })
+            if code:
+                candidate_codes.add(code)
         fields = []
-        for element in spec['elements']:
+        for index, element in enumerate(spec['elements'], 1):
+            if element['type'] == 'student_field':
+                height, width = aligned.shape[:2]
+                x0 = round(element['x'] * width)
+                y0 = round(element['y'] * height)
+                x1 = round((element['x'] + element['width']) * width)
+                y1 = round((element['y'] + element['height']) * height)
+                crop_path = crops_dir / f'candidate-p{page_number}-field{index}.png'
+                if x1 > x0 and y1 > y0 and cv2.imwrite(str(crop_path), aligned[y0:y1, x0:x1]):
+                    candidate_field_crops.append(CandidateFieldCrop(
+                        field_id=element['element_id'].removeprefix('field:'), label=element['label'],
+                        page=page_number, file_key=f'crops/{crop_path.name}',
+                    ))
             qid = element['element_id'].removeprefix('question:')
             if element.get('bubbles') and qid in questions:
                 fields.append((qid, questions[qid].kind == 'multiple_choice', element['bubbles']))
@@ -239,7 +280,11 @@ def process_scan(path: Path, original_filename: str, session_id: str, project: P
                                'aligned_marker_centers_px': registration.target_centers,
                                'questions': page_answer_report})
     (session_dir / 'audit.json').write_text(json.dumps(audit, ensure_ascii=False, indent=2), encoding='utf-8')
-    status = 'review' if any(page.status != 'matched' for page in pages) or errors else 'review'
-    return ScanSession(id=session_id, examination_id=project.exam.id, original_filename=original_filename,
-                       original_path=str(path), status=status, pages=pages, answers=list(answers.values()),
-                       subjective_crops=crops, errors=errors, updated_at=datetime.now(timezone.utc).isoformat())
+    session = ScanSession(id=session_id, examination_id=project.exam.id, original_filename=original_filename,
+                          original_path=str(path), status='review', pages=pages, answers=list(answers.values()),
+                          subjective_crops=crops, candidate_field_crops=candidate_field_crops,
+                          candidate_qr_crops=candidate_qr_crops,
+                          errors=errors, updated_at=datetime.now(timezone.utc).isoformat())
+    if project.exam.candidate_qr_mode != 'none':
+        session.candidate = identify_candidate(candidate_codes, project.exam.candidates)
+    return session

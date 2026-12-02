@@ -103,6 +103,13 @@ class Question(Model):
 
 
 MAX_EXAM_QUESTIONS = 500
+CandidateQRMode = Literal['none', 'preprinted', 'sticker']
+
+
+class Candidate(Model):
+    id: str = Field(default_factory=new_id, pattern=r'^[0-9a-f]{32}$')
+    external_id: str = Field(min_length=1, max_length=64, pattern=r'^\S(?:[^\r\n]*\S)?$')
+    display_name: str = Field(min_length=1, max_length=64, pattern=r'^\S(?:[^\r\n]*\S)?$')
 
 
 class Exam(Model):
@@ -112,14 +119,18 @@ class Exam(Model):
     description: str = Field(default='', max_length=500)
     duration: int = Field(default=60, ge=0, le=1440)
     total_score: float = Field(default=100, ge=0, le=100000)
-    status: Literal['draft', 'ready'] = 'draft'
+    status: Literal['draft', 'ready', 'finished'] = 'draft'
+    candidate_qr_mode: CandidateQRMode = 'none'
+    candidates: list[Candidate] = Field(default_factory=list, max_length=500)
     fields: list[Label] = Field(default_factory=default_fields, max_length=24)
     sections: list[Label] = Field(default_factory=list, max_length=100)
     questions: list[Question] = Field(default_factory=list, max_length=MAX_EXAM_QUESTIONS)
 
     @model_validator(mode='after')
     def validate_references(self) -> Self:
-        for records in (self.fields, self.sections, self.questions):
+        if len({candidate.external_id for candidate in self.candidates}) != len(self.candidates):
+            raise ValueError('Candidate IDs must be unique within an examination')
+        for records in (self.fields, self.sections, self.questions, self.candidates):
             if len({record.id for record in records}) != len(records):
                 raise ValueError('Element IDs must be unique within each element type')
         sections = {section.id for section in self.sections}
@@ -179,9 +190,22 @@ class CandidateIdentity(Model):
     candidate_id: str | None = None
     external_id: str | None = None
     display_name: str = ''
-    source: Literal['manual', 'barcode', 'unknown'] = 'unknown'
+    source: Literal['manual', 'barcode', 'qr', 'unknown'] = 'unknown'
     status: Literal['unconfirmed', 'confirmed', 'conflict', 'unknown'] = 'unconfirmed'
     reviewed_by: str | None = None
+
+
+class CandidateFieldCrop(Model):
+    field_id: str
+    label: str
+    page: int
+    file_key: str
+
+
+class CandidateQrCrop(Model):
+    page: int
+    file_key: str
+    decoded: bool
 
 
 class ManualGrade(Model):
@@ -218,6 +242,8 @@ class ScanSession(Model):
     manual_grades: dict[str, ManualGrade] = Field(default_factory=dict)
     grade_history: list[GradeRevision] = Field(default_factory=list)
     candidate: CandidateIdentity = Field(default_factory=CandidateIdentity)
+    candidate_field_crops: list[CandidateFieldCrop] = Field(default_factory=list)
+    candidate_qr_crops: list[CandidateQrCrop] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     total_score: float = 0
     updated_at: str = ''

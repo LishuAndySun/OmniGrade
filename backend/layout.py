@@ -92,6 +92,7 @@ class Layout:
     marks: list[Rect]
     body: Rect
     header: list[tuple[str, float, float]]
+    candidate_label: Rect | None = None
 
     def metadata(self) -> dict[str, Any]:
         def bounds(box: Rect) -> dict[str, float]:
@@ -113,10 +114,13 @@ class Layout:
                 if element.answer:
                     entry['answer_area'] = bounds(element.answer)
                 elements.append(entry)
-            pages.append(dict(page=number, width_mm=self.width, height_mm=self.height,
-                              content_bounds=bounds(self.body), elements=elements,
-                              registration_markers=[dict(id=key, **bounds(box)) for key, box in zip(
-                                  ('top_left', 'top_right', 'bottom_left', 'bottom_right'), self.marks)]))
+            page_spec = dict(page=number, width_mm=self.width, height_mm=self.height,
+                             content_bounds=bounds(self.body), elements=elements,
+                             registration_markers=[dict(id=key, **bounds(box)) for key, box in zip(
+                                 ('top_left', 'top_right', 'bottom_left', 'bottom_right'), self.marks)])
+            if self.candidate_label and (number == 1 or self.project.exam.candidate_qr_mode == 'preprinted'):
+                page_spec['candidate_qr_area'] = bounds(self.candidate_label)
+            pages.append(page_spec)
         return dict(version=1, coordinate_system='normalized_top_left', paper='A4',
                     template_id=self.project.template.id, examination_id=self.project.exam.id,
                     orientation=self.project.template.orientation, pages=pages)
@@ -165,14 +169,17 @@ def build_layout(project: Project) -> Layout:
     body_width = width - 2 * margin
     header: list[tuple[str, float, float]] = []
     cursor = margin + 1
+    candidate_label = (Rect(width - margin - 90, margin, 90, 30)
+                       if exam.candidate_qr_mode != 'none' else None)
+    header_width = body_width - 94 if candidate_label else body_width
     for text, size in ((template.header, 8), (exam.name, 17), (exam.subtitle, 10),
                        (f'{exam.duration} min  /  {exam.total_score:g} points', 8), (exam.description, 8)):
         if text:
             step = size / PT + 1.3
-            for line in wrap(text, body_width, size):
+            for line in wrap(text, header_width, size):
                 cursor += step
                 header.append((line, size, cursor))
-    body_top = cursor + 5
+    body_top = max(cursor, candidate_label.bottom if candidate_label else 0) + 5
     footer_lines = wrap(template.footer, body_width - 24, 7)
     footer_height = 10 + (len(footer_lines) - 1) * 3.1
     body = Rect(margin, body_top, body_width, height - margin - footer_height - body_top)
@@ -254,4 +261,4 @@ def build_layout(project: Project) -> Layout:
                 page_index += 1
                 column = 0
             top = body.y
-    return Layout(project, width, height, pages, marks, body, header)
+    return Layout(project, width, height, pages, marks, body, header, candidate_label)

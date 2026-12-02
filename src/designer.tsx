@@ -1,7 +1,7 @@
 import { Button } from '@radix-ui/themes';
 import { ChevronLeft, ChevronRight, Download, Eye, MousePointer2, Plus, RotateCcw, Save } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { api, kinds, message, newQuestion, request, type Element, type ExportFormat, type Kind, type Metadata, type Page, type Placement, type Project, type Template } from './api';
+import { api, kinds, message, newQuestion, request, type Candidate, type CandidateQRMode, type Element, type ExportFormat, type Kind, type Metadata, type Page, type Placement, type Project, type Template } from './api';
 import { Field, IconButton } from './main';
 
 export function TemplateControls({ template, change }: { template: Template; change: (next: Template) => void }) {
@@ -41,7 +41,8 @@ function placementOf(element: Element): Placement {
 }
 
 export function Designer({ project, templates, change, refresh }: {
-  project: Project; templates: Template[]; change: (project: Project) => void; refresh: () => Promise<void>;
+  project: Project; templates: Template[];
+  change: (project: Project | ((current: Project) => Project)) => void; refresh: () => Promise<void>;
 }) {
   const [page, setPage] = useState(1);
   const [mode, setMode] = useState<'edit' | 'preview'>('edit');
@@ -53,10 +54,17 @@ export function Designer({ project, templates, change, refresh }: {
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [rosterNotice, setRosterNotice] = useState('');
+  const [studentId, setStudentId] = useState('');
+  const [studentName, setStudentName] = useState('');
+  const [candidateError, setCandidateError] = useState('');
   const [busy, setBusy] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | undefined>(undefined);
   const template = project.template;
+  const qrMode = project.exam.candidate_qr_mode ?? 'none';
+  const candidates = project.exam.candidates ?? [];
+  const canExportSheets = qrMode !== 'preprinted' || candidates.length > 0;
   const current = rendered?.project === project && rendered.spec.page === page && !loadError;
 
   useEffect(() => {
@@ -103,12 +111,41 @@ export function Designer({ project, templates, change, refresh }: {
     try { await action(); } catch (failure) { setActionError(message(failure)); } finally { setBusy(false); }
   }
 
-  async function download(format: ExportFormat) {
+  function addCandidate() {
+    setRosterNotice('');
+    setCandidateError('');
+    const external_id = studentId.trim();
+    const display_name = studentName.trim();
+    if ([external_id, display_name].some(value => !value || [...value].length > 64 || /[\p{C}\p{Zl}\p{Zp}]/u.test(value))) {
+      setCandidateError('Student ID and name must contain 1–64 printable characters.');
+      return;
+    }
+    if (candidates.some(candidate => candidate.external_id === external_id)) {
+      setCandidateError('This student ID is already in the roster.');
+      return;
+    }
+    if (candidates.length >= 500) {
+      setCandidateError('An examination may have at most 500 candidates.');
+      return;
+    }
+    const candidate = { id: crypto.randomUUID().replaceAll('-', ''), external_id, display_name };
+    change({ ...project, exam: { ...project.exam, candidates: [...candidates, candidate] } });
+    setStudentId('');
+    setStudentName('');
+    setRosterNotice(`Added ${display_name} (${external_id}). Save the examination before scanning.`);
+  }
+
+  async function download(format: ExportFormat | 'qr-labels') {
     const response = await request(`/export/${format}`, 'POST', project);
-    const url = URL.createObjectURL(await response.blob());
+    saveDownload(await response.blob(), format === 'qr-labels' ? 'candidate-qr-labels.pdf'
+      : `answer-sheet.${format === 'json' ? 'layout.json' : format}`);
+  }
+
+  function saveDownload(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `answer-sheet.${format === 'json' ? 'layout.json' : format}`;
+    anchor.download = filename;
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -162,6 +199,43 @@ export function Designer({ project, templates, change, refresh }: {
             select(''); setDraft(undefined); setTemplate({ ...template, placements: {} });
           }}><RotateCcw size={15} /> Reset all blocks</Button>}
         </section>
+        <section><h2>Candidate QR</h2>
+          <Field label="Candidate QR mode"><select value={qrMode} disabled={busy} onChange={event => {
+            const mode = event.target.value as CandidateQRMode;
+            change({ ...project, exam: { ...project.exam, candidate_qr_mode: mode } });
+          }}>
+            <option value="none">Off</option><option value="preprinted">Preprint ID, name and QR</option>
+            <option value="sticker">Paste a printed QR label</option>
+          </select></Field>
+          {qrMode !== 'none' && <>
+            <form onSubmit={event => { event.preventDefault(); addCandidate(); }}>
+              <Field label="Student ID"><input type="text" value={studentId} required maxLength={64} disabled={busy}
+                onChange={event => { setStudentId(event.target.value); setCandidateError(''); }} /></Field>
+              <Field label="Student Name"><input type="text" value={studentName} required maxLength={64} disabled={busy}
+                onChange={event => { setStudentName(event.target.value); setCandidateError(''); }} /></Field>
+              <Button type="submit" variant="soft" disabled={busy || !studentId.trim() || !studentName.trim()}><Plus size={15} /> Add candidate</Button>
+              {candidateError && <p role="alert" className="error">{candidateError}</p>}
+            </form>
+            <Field label="Replace candidate roster (CSV)"><input type="file" accept=".csv,text/csv" disabled={busy}
+              onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) void perform(async () => {
+                  setRosterNotice('');
+                  const roster = await api<Candidate[]>('/candidates/import', 'POST', { csv: await file.text(), candidates });
+                  change(current => current.exam.id === project.exam.id
+                    ? { ...current, exam: { ...current.exam, candidates: roster } } : current);
+                  setRosterNotice('Roster imported');
+                });
+              }} /></Field>
+            <Button variant="ghost" onClick={() => saveDownload(new Blob(['ID,Name\n001,Example Student\n'], { type: 'text/csv' }), 'candidate-roster.example.csv')}>Example CSV</Button>
+            <p className="muted">{candidates.length} candidates{qrMode === 'preprinted' && candidates.length > 0
+              ? ` · Preview: ${candidates[0].display_name}` : ''}</p>
+            {qrMode === 'sticker' && <Button variant="soft" disabled={!candidates.length || busy}
+              onClick={() => void perform(() => download('qr-labels'))}><Download size={15} /> QR labels PDF</Button>}
+          </>}
+          {qrMode !== 'none' && rosterNotice && <p role="status">{rosterNotice}</p>}
+        </section>
         <section><h2>Template library</h2>
           <Field label="Apply template"><select value="" onChange={event => {
             const saved = templates.find(item => item.id === event.target.value);
@@ -210,8 +284,8 @@ export function Designer({ project, templates, change, refresh }: {
         </div>
         <div className="canvas-footer"><span className="mono">A4 · {template.orientation}</span><div className="actions">
           <Button variant="soft" disabled={!current || busy} onClick={() => void perform(() => download('json'))}>JSON</Button>
-          <Button variant="soft" disabled={!current || busy} onClick={() => void perform(() => download('pdf'))}><Download size={15} /> PDF</Button>
-          <Button disabled={!current || busy} onClick={() => void perform(() => download('zip'))}>PDF + JSON</Button>
+          <Button variant="soft" disabled={!current || busy || !canExportSheets} onClick={() => void perform(() => download('pdf'))}><Download size={15} /> PDF</Button>
+          <Button disabled={!current || busy || !canExportSheets} onClick={() => void perform(() => download('zip'))}>PDF + JSON</Button>
         </div></div>
       </div>
       {mode === 'edit' && <aside className="inspector blocks" aria-label="Block settings">

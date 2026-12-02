@@ -3,10 +3,53 @@ from io import BytesIO
 import pymupdf
 from reportlab.pdfgen.canvas import Canvas
 
-from .layout import PT, Layout, Rect, font, wrap
+from .candidate_qr import QR_SIZE_MM, qr_modules
+from .layout import PT, Layout, Page, Rect, font, wrap
+from .models import Candidate
 
 
-def render_pdf(layout: Layout) -> bytes:
+def draw_candidate_label(canvas: Canvas, box: Rect, page_height: float, candidate: Candidate) -> None:
+    modules = qr_modules(candidate)
+    step = QR_SIZE_MM / len(modules)
+    left, top = box.x + 1, box.y + 1
+    path = canvas.beginPath()
+    for row, column in zip(*(modules == 0).nonzero(), strict=True):
+        path.rect((left + column * step) * PT, (page_height - top - (row + 1) * step) * PT,
+                  step * PT, step * PT)
+    canvas.drawPath(path, stroke=0, fill=1)
+    values = (f'ID: {candidate.external_id}', f'Name: {candidate.display_name}')
+    text_width = box.width - QR_SIZE_MM - 6
+    size = 8
+    lines = [line for value in values for line in wrap(value, text_width, size)]
+    if len(lines) > 7:
+        size = 7
+        lines = [line for value in values for line in wrap(value, text_width, size)]
+    line_step = min(3.2, (box.height - 7) / max(1, len(lines) - 1))
+    for index, line in enumerate(lines):
+        canvas.setFont(font(line), size)
+        baseline = box.y + 5 + index * line_step
+        canvas.drawString((left + QR_SIZE_MM + 2) * PT, (page_height - baseline) * PT, line)
+
+
+def render_sticker_pdf(candidates: list[Candidate]) -> bytes:
+    output = BytesIO()
+    canvas = Canvas(output, pagesize=(210 * PT, 297 * PT), invariant=1)
+    canvas.setTitle('OmniGrade candidate QR labels')
+    for index, candidate in enumerate(candidates):
+        slot = index % 16
+        if index and not slot:
+            canvas.showPage()
+        box = Rect(12 + (slot % 2) * 96, 13 + (slot // 2) * 34, 90, 30)
+        canvas.setLineWidth(.4)
+        canvas.setFillGray(1)
+        canvas.rect(box.x * PT, (297 - box.bottom) * PT, box.width * PT, box.height * PT, fill=1)
+        canvas.setFillGray(0)
+        draw_candidate_label(canvas, box, 297, candidate)
+    canvas.save()
+    return output.getvalue()
+
+
+def render_pdf(layout: Layout, candidates: list[Candidate] | None = None) -> bytes:
     output = BytesIO()
     canvas = Canvas(output, pagesize=(layout.width * PT, layout.height * PT), invariant=1)
     canvas.setTitle(layout.project.exam.name)
@@ -27,8 +70,16 @@ def render_pdf(layout: Layout) -> bytes:
     def line(left: float, right: float, top: float) -> None:
         canvas.line(left * PT, y_point(top), right * PT, y_point(top))
 
-    for number, page in enumerate(layout.pages, 1):
+    def draw_page(number: int, page: Page, candidate: Candidate | None) -> None:
         canvas.setLineWidth(.55)
+        if layout.candidate_label and (number == 1 or layout.project.exam.candidate_qr_mode == 'preprinted'):
+            box = layout.candidate_label
+            if candidate:
+                draw_candidate_label(canvas, box, layout.height, candidate)
+            else:
+                rectangle(box)
+                label = 'Paste candidate QR label here' if layout.project.exam.candidate_qr_mode == 'sticker' else 'Candidate QR and information'
+                text(label, box.x + 4, box.y + 16, 9)
         for mark in layout.marks:
             rectangle(mark, fill=True)
         for value, size, baseline in layout.header:
@@ -66,6 +117,10 @@ def render_pdf(layout: Layout) -> bytes:
             canvas.drawRightString(layout.body.right * PT, y_point(layout.body.bottom + 7),
                                    f'{number} / {len(layout.pages)}')
         canvas.showPage()
+
+    for candidate in candidates or [None]:
+        for number, page in enumerate(layout.pages, 1):
+            draw_page(number, page, candidate)
     canvas.save()
     return output.getvalue()
 

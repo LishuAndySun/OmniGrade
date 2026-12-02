@@ -11,10 +11,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from .answer_keys import AppliedRow, ImportProblem, example_answer_keys, import_answer_keys
+from .candidate_qr import import_roster
 from .example import example
 from .layout import Layout, build_layout
-from .models import (CandidateIdentity, Exam, GradeRevision, ManualGrade, Model, Project, Question, ScanSession, Template, new_id)
-from .pdf import preview_page, render_pdf
+from .models import (Candidate, CandidateIdentity, Exam, GradeRevision, ManualGrade, Model, Project, Question, ScanSession, Template, new_id)
+from .pdf import preview_page, render_pdf, render_sticker_pdf
 from .scanning import process_scan
 from .scoring import ScoringResult, evaluate
 from .store import Collection, Store
@@ -24,6 +25,11 @@ Record = TypeVar('Record', Project, Template, ScanSession)
 
 class ScoringSubmission(Model):
     selected_options: list[str] = Field(max_length=500)
+
+
+class CandidateRosterImport(Model):
+    candidates: list[Candidate] = Field(max_length=500)
+    csv: str = Field(max_length=300_000)
 
 
 class AnswerKeyImport(Model):
@@ -89,10 +95,17 @@ def create_app(db_path: Path) -> FastAPI:
         get('exams', key, Project)
         if key != project.exam.id:
             raise HTTPException(422, 'Examination ID must match the URL')
-        if project.exam.status == 'ready':
+        if project.exam.status in ('ready', 'finished'):
             compute(project)
         store.save('exams', key, project)
         return project
+
+    @app.post('/api/candidates/import')
+    def import_candidates(payload: CandidateRosterImport) -> list[Candidate]:
+        try:
+            return import_roster(payload.csv, payload.candidates)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
 
     @app.post('/api/exams/{key}/duplicate', status_code=201)
     def duplicate_exam(key: str) -> Project:
@@ -100,6 +113,7 @@ def create_app(db_path: Path) -> FastAPI:
         project.exam.id = new_id()
         project.exam.name = f'{project.exam.name[:113]} (copy)'
         project.exam.status = 'draft'
+        project.exam.candidates = [candidate.model_copy(update={'id': new_id()}) for candidate in project.exam.candidates]
         project.template.id = new_id()
         store.save('exams', project.exam.id, project)
         return project
@@ -223,6 +237,10 @@ def create_app(db_path: Path) -> FastAPI:
         session = get('scans', key, ScanSession)
         if candidate.status == 'confirmed' and not (candidate.candidate_id or candidate.external_id):
             raise HTTPException(422, 'Confirmed identity requires a candidate or external ID')
+        roster = get('exams', session.examination_id, Project).exam.candidates
+        if candidate.external_id:
+            match = next((item for item in roster if item.external_id == candidate.external_id), None)
+            candidate.candidate_id = match.id if match else None
         candidate.source = 'manual'
         session.candidate = candidate
         session.updated_at = __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat()
@@ -281,13 +299,25 @@ def create_app(db_path: Path) -> FastAPI:
         layout = compute(project)
         if page > len(layout.pages):
             raise HTTPException(404, 'Page not found')
-        return Response(preview_page(render_pdf(layout), page - 1), media_type='image/png')
+        candidates = project.exam.candidates[:1] if project.exam.candidate_qr_mode == 'preprinted' else None
+        return Response(preview_page(render_pdf(layout, candidates), page - 1), media_type='image/png')
 
     @app.post('/api/export/{format}')
     def export(project: Project, format: str) -> Response:
+        exam = project.exam
+        if format == 'qr-labels':
+            if exam.candidate_qr_mode != 'sticker' or not exam.candidates:
+                raise HTTPException(422, 'Select QR sticker mode and add at least one candidate first')
+            return Response(render_sticker_pdf(exam.candidates), media_type='application/pdf',
+                            headers={'Content-Disposition': 'attachment; filename="candidate-qr-labels.pdf"'})
         layout = compute(project)
+        candidates = None
+        if exam.candidate_qr_mode == 'preprinted' and format in ('pdf', 'zip'):
+            if not exam.candidates:
+                raise HTTPException(422, 'Add at least one candidate before exporting preprinted sheets')
+            candidates = exam.candidates
         if format == 'pdf':
-            payload, media_type = render_pdf(layout), 'application/pdf'
+            payload, media_type = render_pdf(layout, candidates), 'application/pdf'
             filename = 'answer-sheet.pdf'
         elif format == 'json':
             payload = json.dumps(layout.metadata(), ensure_ascii=False, indent=2).encode()
@@ -295,7 +325,7 @@ def create_app(db_path: Path) -> FastAPI:
         elif format == 'zip':
             output = BytesIO()
             with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
-                archive.writestr('answer-sheet.pdf', render_pdf(layout))
+                archive.writestr('answer-sheet.pdf', render_pdf(layout, candidates))
                 archive.writestr('answer-sheet.layout.json', json.dumps(layout.metadata(), ensure_ascii=False, indent=2))
             payload, media_type, filename = output.getvalue(), 'application/zip', 'answer-sheet.zip'
         else:
