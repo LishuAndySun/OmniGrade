@@ -177,19 +177,20 @@ test('imports objective questions from CSV into an empty examination', async ({ 
   await page.getByLabel('Answer key CSV').setInputFiles({
     name: 'answer-key.csv', mimeType: 'text/csv', buffer: Buffer.from(
       'question,answer,kind,score,blanks,title\n1,B,single_choice,2,,Pick one\n2,A|C,multiple_choice,3,,Pick two\n'
-      + '3,N,single_choice,2,,Yes or no\n4,,fill_blank,5,2,Fill both blanks\n'),
+      + '3,N,single_choice,2,,Yes or no\n4,,fill_blank,5,2,Fill both blanks\n5,A|B,fill_blank,5,2,Write both blanks\n'),
   });
   const preview = page.getByRole('table', { name: 'Answer key preview' });
   await expect(preview.getByRole('row', { name: /2 Create multiple choice/i })).toContainText('A|C');
   await expect(preview.getByRole('row', { name: /3 Create single choice/i })).toContainText('Y, N');
   await expect(preview.getByRole('row', { name: /4 Create fill in the blank/i })).toContainText('2 blank(s) · 5 pt');
+  await expect(preview.getByRole('row', { name: /5 Create fill in the blank/i })).toContainText('A|B');
   await page.getByRole('button', { name: 'Apply to draft' }).click();
   await expect(page.getByLabel('Correct answer: B')).toBeChecked();
 
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: /^CSV import exam 4 question/ }).click();
+  await page.getByRole('button', { name: /^CSV import exam 5 question/ }).click();
   await expect(page.getByLabel('Correct answer: B')).toBeChecked();
 });
 

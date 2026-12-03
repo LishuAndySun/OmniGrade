@@ -11,7 +11,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 npm ci
 npm run build
-.venv/bin/python -m uvicorn backend.api:local_app --factory --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn backend.api:local_app --factory --host 0.0.0.0 --port 8000
 ```
 
 Open <http://127.0.0.1:8000>. SQLite initializes on first start. The default database is `omni.sqlite3` in the current directory. Set `OMNIGRADE_DB` to store it elsewhere. API documentation is available at `/docs`.
@@ -46,17 +46,17 @@ The file must be UTF-8 CSV with a question-number column (`question`, `题号`, 
 | Column | Meaning |
 | --- | --- |
 | `question` | Displayed question number. Missing numbers are created, existing numbers are updated. |
-| `answer` | Exact option label(s). One label for single choice; `\|`, `,`, `;`, `/`, `、`, or a space separate multiple-choice labels. Extra unnamed columns also carry answers (`11,A,C`). |
+| `answer` | Exact option label(s) for choice questions. One label for single choice; `\|`, `,`, `;`, `/`, `、`, or a space separate multiple-choice labels. Extra unnamed columns also carry answers (`11,A,C`). For subjective questions the same column carries the reference answer(s) the marker should compare against, joined with `\|` for one entry per blank. |
 | `kind` | `single_choice`, `multiple_choice`, `fill_blank`, `short_answer`, `written`, or the Chinese equivalents `单选`/`多选`/`填空`/`简答`/`综合`. Optional for choice rows, inferred from the answer. |
 | `score` | Maximum score, 0–10000. New questions default to 1 point. |
 | `blanks` | Number of scoreable blanks, 1–20, for fill-in questions only. |
-| `title` | Prompt shown in the grading workspace, up to 400 characters. |
+| `title` | Prompt shown in the grading workspace, up to 400 characters. Prompts only — never the answer. |
 
 Objective rows fill in the answer. For a new number, one label creates a single-choice question, several labels create a multiple-choice question, and `Y`/`N` creates a yes/no question. Letter options default to `A–D` and extend up to the highest answer label, up to `L`. Custom option labels can only be imported onto existing questions. A `score` below an existing multiple-choice award is rejected so saved scoring rules stay valid.
 
-Subjective rows leave `answer` blank and name the type in `kind`, for example `11,,fill_blank,6,3,Write one answer in each blank`. Fill-in questions carry `blanks`; short-answer and written questions carry only `score` and `title`. Subjective rows update the score, blank count, and prompt of an existing question of the same type; they never clear an existing answer key. A `kind` that differs from an existing question retypes it only while that question has no answer key and no scoring rules yet, so `1,B,multiple_choice` can turn a blank placeholder into a scored question; once a key exists, clear it first. Retyping to a choice type needs an answer in the row, and retyping to a subjective type needs the answer cell blank.
+Subjective rows name the type in `kind` and put the expected answer in `answer`, for example `11,A|B|C,fill_blank,6,3,Write one answer in each blank`. The `answer` cell is optional; leave it blank when the question has no fixed answer. For fill-in questions the `|` separator gives one entry per blank, so a three-blank question accepts at most three entries and a comma inside an answer needs no escaping because `,` is not a separator for subjective rows. Short-answer and written questions store a single reference answer or marking guide; longer text may be quoted, for example `12,"Photosynthesis converts light into chemical energy",short_answer,10,,Answer in two or three sentences`. These reference answers are shown to the marker during manual grading and never score anything automatically. Fill-in questions also carry `blanks`; short-answer and written questions carry `score` and `title`. Subjective rows update the score, blank count, prompt, and reference answers of an existing question of the same type; they never clear an existing answer key. A `kind` that differs from an existing question retypes it only while that question has no answer key and no scoring rules yet, so `1,B,multiple_choice` can turn a blank placeholder into a scored question; once a key exists, clear it first. Retyping to a choice type needs an answer in the row.
 
-The preview lists each applied row, whether it creates or updates a question, the resulting options or blank count, points, and the key. It lists rejected rows by CSV line number. Select **Apply to draft** to apply the valid rows, then **Save draft** to persist the examination. Existing question types, options, and scoring rules are preserved. When a multiple-choice question has no policy, the exact answer set earns full points and all other responses earn zero. Imported keys do not rescore existing scan sessions.
+The preview lists each applied row, whether it creates or updates a question, the resulting options or blank count, points, and the key or reference answers. It lists rejected rows by CSV line number. Select **Apply to draft** to apply the valid rows, then **Save draft** to persist the examination. Existing question types, options, and scoring rules are preserved. When a multiple-choice question has no policy, the exact answer set earns full points and all other responses earn zero. Imported keys do not rescore existing scan sessions.
 
 ## Multiple-choice scoring
 

@@ -169,3 +169,7 @@ textarea { resize: vertical; min-height: 65px; }
 .answer-key-editor th, .answer-key-editor td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .answer-key-editor thead th { font-weight: 600; color: var(--quiet); }
 .answer-key-editor .actions { display: flex; gap: 8px; }
+.reference-answers { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; }
+.reference-answers h4 { margin: 0; font-size: 14px; }
+.reference-answers p { margin: 0; }
+.reference-hint { color: var(--quiet); font-size: 13px; white-space: pre-wrap; }

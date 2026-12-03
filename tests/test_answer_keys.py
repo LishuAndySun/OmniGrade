@@ -64,7 +64,9 @@ def test_preview_uses_draft_numbering_and_preserves_existing_rules(tmp_path: Pat
     ('question\n1,A', {}, 'CSV header needs an answer column'),
     ('question,kind,answer\n1,single_choice,A', {'1': 'A'}, ''),
     ('question,answer\n1,A\n1,B', {'1': 'A'}, 'Duplicate answer'),
-    ('question,answer\n1,A\n2,B', {'1': 'A'}, 'only choice questions take an answer key'),
+    ('question,answer\n1,A\n2,B', {'1': 'A'}, ''),
+    ('question,answer,blanks\n1,A,1', {}, 'only applies to fill blank'),
+    ('question,answer,score\n1,A,-1', {}, 'between 0 and 10000'),
     ('question,answer\n1,A\n99,Z', {'1': 'A'}, 'option labels A–L'),
     ('question,answer\n,A', {}, 'number must contain'),
     ('question,answer\n8,A|a', {}, 'Duplicate option'),
@@ -159,11 +161,16 @@ def test_all_formats_example_creates_every_supported_question_type(tmp_path: Pat
     fill, short, written = result['questions'][10:]
     assert (fill['blanks'], fill['title'], fill['answer_key'], fill['scoring']) == (
         3, 'Write one answer in each blank', None, None)
+    assert fill['reference_answers'] == ['A', 'B', 'C']
+    assert short['reference_answers'] == ['Photosynthesis converts light into chemical energy']
+    assert written['reference_answers'] == ['Both parts, including the final step']
     assert (short['blanks'], short['title']) == (1, 'Answer in two or three sentences')
     assert (written['blanks'], written['title']) == (1, 'Show your reasoning for each part')
     assert [(row['number'], row['created'], row['answer']) for row in result['applied']] == [
         *((str(number), True, answers) for number, answers in result['answers'].items()),
-        ('11', True, ''), ('12', True, ''), ('13', True, ''),
+        ('11', True, 'A|B|C'),
+        ('12', True, 'Photosynthesis converts light into chemical energy'),
+        ('13', True, 'Both parts, including the final step'),
     ]
 
 
@@ -228,8 +235,10 @@ def test_shipped_example_creates_questions_on_an_empty_exam(tmp_path: Path) -> N
     client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
     result = preview(client, Exam(), EXAMPLE.read_text(encoding='utf-8')).json()
     assert result['problems'] == []
-    assert result['created'] == ['1', '2', '11', '12']
-    assert result['questions'][-1]['options'] == list('ABCDE')
+    assert result['created'] == ['1', '2', '11', '12', '16']
+    assert result['questions'][-2]['options'] == list('ABCDE')
+    assert (result['questions'][-1]['kind'], result['questions'][-1]['reference_answers']) == (
+        'fill_blank', ['A', 'B'])
 
 
 def test_preview_accepts_chinese_headers_and_combined_separators(tmp_path: Path) -> None:
@@ -305,6 +314,61 @@ def test_import_creates_and_updates_subjective_questions(tmp_path: Path, existin
     assert repeat['questions'] == reloaded['exam']['questions']
 
 
+@pytest.mark.parametrize(('csv', 'reference', 'title'), [
+    ('question,answer,kind\n1,B,fill_blank\n', ['B'], ''),
+    ('question,answer,kind,blanks\n1,A|B,fill_blank,2\n', ['A', 'B'], ''),
+    ('question,answer,kind,blanks\n1,"d = 4, e = 5",fill_blank,1\n', ['d = 4, e = 5'], ''),
+    ('question,answer,kind,title\n1,B,fill_blank,Solve for x\n', ['B'], 'Solve for x'),
+    ('question,answer,kind\n1,Two or three sentences,short_answer\n', ['Two or three sentences'], ''),
+    ('question,answer,kind\n1,Show every step,written\n', ['Show every step'], ''),
+])
+def test_import_keeps_subjective_answers_out_of_the_title(
+    tmp_path: Path, csv: str, reference: list[str], title: str,
+) -> None:
+    client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
+    result = preview(client, Exam(), csv).json()
+    assert result['problems'] == []
+    question = result['questions'][0]
+    assert (question['reference_answers'], question['title']) == (reference, title)
+    assert [row['answer'] for row in result['applied']] == ['|'.join(reference)]
+
+
+def test_import_accepts_subjective_answers_for_chinese_headers(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
+    csv = '题号,答案,题型,分值,空数,题目\n1,甲|乙,填空,6,2,写出两个空\n'
+    result = preview(client, Exam(), csv).json()
+    assert result['problems'] == []
+    assert result['questions'][0]['reference_answers'] == ['甲', '乙']
+    assert result['questions'][0]['title'] == '写出两个空'
+
+
+def test_import_never_asks_for_the_answer_in_the_title(tmp_path: Path) -> None:
+    questions = [Question(number=str(number), kind='single_choice') for number in (1, 2)]
+    questions += [Question(number=str(number), kind='fill_blank', score=3) for number in (3, 32, 57)]
+    client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
+    csv = 'question,answer\n3,Written response\n32,Two marks for the method\n57,Show the working\n'
+    result = preview(client, Exam(questions=questions), csv).json()
+    assert result['problems'] == []
+    stored = {question['number']: question for question in result['questions']}
+    assert [stored[number]['reference_answers'] for number in ('3', '32', '57')] == (
+        [['Written response'], ['Two marks for the method'], ['Show the working']])
+    assert [stored[number]['title'] for number in ('3', '32', '57')] == ['', '', '']
+
+
+def test_import_loads_questions_saved_before_reference_answers_existed(tmp_path: Path) -> None:
+    legacy = {
+        'id': 'legacy', 'number': '1', 'title': '', 'kind': 'fill_blank', 'score': 5,
+        'options': list('ABCD'), 'option_ids': [], 'answer_key': None, 'blanks': 2,
+        'width_mm': None, 'height_mm': 32, 'section_id': None, 'scoring': None,
+    }
+    exam = Exam.model_validate({'id': 'exam', 'name': 'Legacy', 'questions': [legacy]})
+    assert exam.questions[0].reference_answers == []
+    client = TestClient(create_app(tmp_path / 'answer-keys.sqlite3'))
+    result = preview(client, exam, 'question,answer\n1,A|B\n').json()
+    assert result['problems'] == []
+    assert result['questions'][0]['reference_answers'] == ['A', 'B']
+
+
 @pytest.mark.parametrize('kind,tail', [
     ('multiple_choice', '1,A|C,multiple_choice,3,,'),
     ('fill_blank', '1,,fill_blank,4,2,Show your working'),
@@ -318,6 +382,22 @@ def test_import_retypes_an_unconfigured_question(tmp_path: Path, kind: str, tail
     question = result['questions'][0]
     assert question['kind'] == kind
     assert result['answers'] == ({} if kind != 'multiple_choice' else {'1': 'A|C'})
+
+
+def test_import_splits_reference_answers_on_pipes_and_semicolons(tmp_path: Path) -> None:
+    draft = Exam(questions=[Question(number='1', kind='short_answer')])
+    result = preview(TestClient(create_app(tmp_path / 'retype.sqlite3')), draft,
+                     'question,answer,kind\n1,"x, then y|z;w",short_answer\n').json()
+    assert result['problems'] == []
+    assert result['questions'][0]['reference_answers'] == ['x, then y', 'z', 'w']
+
+
+def test_import_retype_trims_reference_answers_short_answer_cannot_show(tmp_path: Path) -> None:
+    draft = Exam(questions=[Question(number='1', kind='fill_blank', blanks=3, reference_answers=['A', 'B', 'C'])])
+    result = preview(TestClient(create_app(tmp_path / 'retype.sqlite3')), draft,
+                     'question,answer,kind\n1,one answer,short_answer\n').json()
+    assert result['problems'] == []
+    assert result['questions'][0]['reference_answers'] == ['one answer']
 
 
 def test_import_accepts_chinese_subjective_headers(tmp_path: Path) -> None:
@@ -341,12 +421,12 @@ def test_import_accepts_chinese_subjective_headers(tmp_path: Path) -> None:
      'Clear its key first'),
     (Exam(questions=[Question(kind='written')]), 'question,answer,kind\n1,,single_choice',
      'needs an answer such as A'),
-    (Exam(questions=[Question()]), 'question,answer,kind\n1,A,written', 'takes no answer'),
+    (Exam(questions=[Question()]), 'question,answer,kind,blanks\n1,A|B,fill_blank,1',
+     'reference answer(s)'),
     (Exam(questions=[Question(kind='multiple_choice', score=3, scoring={
         'correct_options': ['A'], 'rules': [{'score': 3, 'conditions': [
             {'variable': 'is_exact_match', 'operator': '==', 'value': True}]}],
     })]), 'question,answer,score\n1,B,1', 'below the existing rule'),
-    (Exam(), 'question,answer,kind\n1,B,fill_blank', 'takes no answer'),
 ])
 def test_import_rejects_subjective_rows_it_cannot_apply(
     tmp_path: Path, exam: Exam, csv: str, message: str,

@@ -66,6 +66,7 @@ class Question(Model):
     option_ids: list[str] = Field(default_factory=list, max_length=12)
     answer_key: ObjectiveAnswerKey | None = None
     blanks: int = Field(default=1, ge=1, le=20)
+    reference_answers: list[str] = Field(default_factory=list, max_length=20)
     width_mm: float | None = Field(default=None, ge=20, le=280)
     height_mm: float = Field(default=32, ge=10, le=235)
     section_id: str | None = None
@@ -99,6 +100,16 @@ class Question(Model):
                 raise ValueError('Scoring awards cannot exceed the maximum question score')
         if self.kind != 'single_choice' and self.answer_key is not None:
             raise ValueError('Answer keys are only supported for single-choice questions')
+        if self.reference_answers:
+            if self.kind in ('single_choice', 'multiple_choice'):
+                raise ValueError('Reference answers are only supported for subjective questions')
+            if any(len(answer) > 400 for answer in self.reference_answers):
+                raise ValueError('Reference answers must contain at most 400 characters')
+            if self.kind == 'fill_blank':
+                if len(self.reference_answers) > self.blanks:
+                    raise ValueError('Reference answers cannot outnumber the answer blanks')
+            elif any(not answer.strip() for answer in self.reference_answers):
+                raise ValueError('Reference answers cannot be blank')
         return self
 
 

@@ -9,6 +9,6 @@ question,answer,kind,score,blanks,title
 8,"B,D",multiple_choice,3,,Quoted and comma separated
 9,C;D,multiple_choice,3,,Semicolon separated
 10,D|A,multiple_choice,3,,Order does not matter
-11,,fill_blank,6,3,Write one answer in each blank
-12,,short_answer,10,,Answer in two or three sentences
-13,,written,20,,"Show your reasoning for each part"
+11,A|B|C,fill_blank,6,3,Write one answer in each blank
+12,"Photosynthesis converts light into chemical energy",short_answer,10,,Answer in two or three sentences
+13,"Both parts, including the final step",written,20,,"Show your reasoning for each part"

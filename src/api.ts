@@ -32,6 +32,7 @@ export type Question = {
   option_ids?: string[];
   answer_key?: ObjectiveAnswerKey | null;
   blanks: number;
+  reference_answers?: string[];
   width_mm: number | null;
   height_mm: number;
   section_id: string | null;
@@ -87,7 +88,7 @@ export function newQuestion(kind: Kind): Question {
   return {
     id: crypto.randomUUID(), kind, number: '', title: '', score: 1,
     options: ['A', 'B', 'C', 'D'], option_ids: Array.from({ length: 4 }, () => crypto.randomUUID()),
-    blanks: 1, width_mm: null, height_mm: 32, section_id: null,
+    blanks: 1, reference_answers: [], width_mm: null, height_mm: 32, section_id: null,
   };
 }
 

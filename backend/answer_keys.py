@@ -30,6 +30,7 @@ KIND_ALIASES = {
 }
 KIND_NAMES = {alias: kind for kind, aliases in KIND_ALIASES.items() for alias in aliases}
 SEPARATORS = re.compile(r'[|,;/、\s]+')
+BLANK_SEPARATORS = re.compile(r'[|;；\n]')
 
 
 class ImportProblem(Model):
@@ -57,6 +58,8 @@ def example_answer_keys(exam: Exam) -> str:
                 if [label for _, label in _resolve_cells(combined, question)] == question.options[:2]:
                     answer = combined
             rows.append((number, answer))
+        elif question.reference_answers:
+            rows.append((number, '|'.join(question.reference_answers)))
     if not rows:
         available = (str(number) for number in range(1, MAX_EXAM_QUESTIONS + 4) if str(number) not in numbered)
         samples = ('A', 'A|C', 'Y')[:MAX_EXAM_QUESTIONS - len(numbered)]
@@ -120,13 +123,15 @@ def _cells(row: list[str], roles: list[str | None]) -> dict[str, list[str]]:
     return cells
 
 
+def _reference_answers(answer: str) -> list[str]:
+    """Split a subjective answer cell into per-blank reference answers."""
+    return [part.strip() for part in BLANK_SEPARATORS.split(answer) if part.strip()]
+
+
 def _new_question(number: str, answer: str, kind: str | None) -> Question:
     if not 1 <= len(number) <= 20:
         raise ValueError('The question number must contain 1 to 20 characters.')
     if kind in SUBJECTIVE_KINDS:
-        if answer:
-            raise ValueError(f'A {_kind_name(kind)} question takes no answer; leave the answer cell blank '
-                             'and put the grading prompt in the title column.')
         return Question(number=number, kind=kind)
     letter_options = ascii_uppercase[:12]
     labels = [label.upper() for label in SEPARATORS.split(answer) if label]
@@ -147,9 +152,16 @@ def _new_question(number: str, answer: str, kind: str | None) -> Question:
     return Question(number=number, kind=kind or inferred, options=options)
 
 
-def _details_problem(question: Question, score: float | None, blanks: int | None, title: str) -> str | None:
+def _details_problem(question: Question, score: float | None, blanks: int | None, title: str,
+                     reference: list[str] | None = None) -> str | None:
     if blanks is not None and question.kind != 'fill_blank':
         return 'The blanks column only applies to fill blank questions.'
+    if question.kind == 'fill_blank':
+        references = question.reference_answers if reference is None else reference
+        limit = blanks if blanks is not None else question.blanks
+        if len(references) > limit:
+            return (f'This row gives {len(references)} reference answer(s) but the question has '
+                    f'{limit} blank(s); raise the blanks column or check the "|" separators.')
     if len(title) > 400:
         return 'The title must contain at most 400 characters.'
     if score is not None and question.scoring is not None:
@@ -159,13 +171,16 @@ def _details_problem(question: Question, score: float | None, blanks: int | None
     return None
 
 
-def _apply_details(question: Question, score: float | None, blanks: int | None, title: str) -> None:
+def _apply_details(question: Question, score: float | None, blanks: int | None, title: str,
+                   reference: list[str] | None = None) -> None:
     if score is not None:
         question.score = score
     if blanks is not None:
         question.blanks = blanks
     if title:
         question.title = title
+    if reference is not None:
+        question.reference_answers = reference
 
 
 def _set_key(question: Question, number: str, answer: str) -> tuple[str | None, str]:
@@ -278,11 +293,13 @@ def import_answer_keys(
                 except ValueError as error:
                     problems.append(ImportProblem(line=line, message=f'Question {number!r}: {error}'))
                     continue
-                detail = _details_problem(question, score, blanks, title)
+                reference = (_reference_answers(answer)
+                             if question.kind in SUBJECTIVE_KINDS and answer else None)
+                detail = _details_problem(question, score, blanks, title, reference)
                 if detail:
                     problems.append(ImportProblem(line=line, message=f'Question {number!r}: {detail}'))
                     continue
-                _apply_details(question, score, blanks, title)
+                _apply_details(question, score, blanks, title, reference)
                 if question.kind in CHOICE_KINDS:
                     problem, value = _set_key(question, number, answer)
                     if problem:
@@ -292,16 +309,12 @@ def import_answer_keys(
                 exam.questions.append(question)
                 created.append(number)
             else:
+                reference: list[str] | None = None
                 if kind_text and kind != question.kind:
                     if question.answer_key is not None or question.scoring is not None:
                         problems.append(ImportProblem(line=line, message=(
                             f'Question {number!r} is a {_kind_name(question.kind)} question with a saved '
                             f'answer key; the CSV says {_kind_name(kind)}. Clear its key first.')))
-                        continue
-                    if kind in SUBJECTIVE_KINDS and answer:
-                        problems.append(ImportProblem(line=line, message=(
-                            f'Question {number!r}: a {_kind_name(kind)} question takes no answer; '
-                            'leave the answer cell blank.')))
                         continue
                     if kind not in SUBJECTIVE_KINDS and not answer:
                         problems.append(ImportProblem(line=line, message=(
@@ -309,7 +322,13 @@ def import_answer_keys(
                             'an answer such as A.')))
                         continue
                     question.kind = kind
-                detail = _details_problem(question, score, blanks, title)
+                    if kind in CHOICE_KINDS:
+                        question.reference_answers = []
+                    elif kind != 'fill_blank':
+                        question.reference_answers = question.reference_answers[:1]
+                if question.kind in SUBJECTIVE_KINDS and answer:
+                    reference = _reference_answers(answer)
+                detail = _details_problem(question, score, blanks, title, reference)
                 if detail:
                     problems.append(ImportProblem(line=line, message=f'Question {number!r}: {detail}'))
                     continue
@@ -319,16 +338,11 @@ def import_answer_keys(
                         problems.append(ImportProblem(line=line, message=problem))
                         continue
                     imported[number] = value
-                elif answer:
-                    problems.append(ImportProblem(line=line, message=(
-                        f'Question {number!r} is a {_kind_name(question.kind)} question; '
-                        'only choice questions take an answer key.'
-                    )))
-                    continue
-                _apply_details(question, score, blanks, title)
+                _apply_details(question, score, blanks, title, reference)
             applied.append(AppliedRow(
                 line=line, number=number, question_id=question.id,
-                created=not existing, answer=imported.get(number, ''),
+                created=not existing,
+                answer=imported.get(number, '') or '|'.join(question.reference_answers),
             ))
     except csv.Error as error:
         raise ValueError(f'CSV line {reader.line_num}: {error}.') from error

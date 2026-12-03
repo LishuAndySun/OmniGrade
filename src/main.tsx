@@ -299,7 +299,8 @@ function ExamEditor({ exam, change, onClearQuestions }: {
         <Field label="Title or instruction"><textarea maxLength={400} value={question.title} onChange={event => updateQuestion({ title: event.target.value })} /></Field>
         <div className="pair">
           <Field label="Question type"><select value={question.kind} onChange={event => updateQuestion({ kind: event.target.value as Kind,
-            scoring: null, answer_key: null, option_ids: question.options.map((option, position) => question.option_ids?.[position] ?? option) })}>
+            scoring: null, answer_key: null, reference_answers: ['single_choice', 'multiple_choice'].includes(event.target.value) ? [] : question.reference_answers,
+            option_ids: question.options.map((option, position) => question.option_ids?.[position] ?? option) })}>
             {Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
           <Field label="Question group"><select value={question.section_id ?? ''} onChange={event => updateQuestion({ section_id: event.target.value || null })}>
             <option value="">None</option>{exam.sections.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}</select></Field>
@@ -329,9 +330,28 @@ function ExamEditor({ exam, change, onClearQuestions }: {
         </>}
         <div className="pair">
           <Field label="Block width (mm)"><input type="number" min="20" max="280" step="any" placeholder="Column width" value={question.width_mm ?? ''} onChange={event => updateQuestion({ width_mm: event.target.value === '' ? null : +event.target.value })} /></Field>
-          {question.kind === 'fill_blank' && <Field label="Answer blanks"><input type="number" min="1" max="20" value={question.blanks} onChange={event => updateQuestion({ blanks: +event.target.value })} /></Field>}
+          {question.kind === 'fill_blank' && <Field label="Answer blanks"><input type="number" min="1" max="20" value={question.blanks} onChange={event => {
+            const blanks = +event.target.value;
+            updateQuestion({ blanks, reference_answers: question.reference_answers?.slice(0, Math.max(blanks, 0)) });
+          }} /></Field>}
           {(question.kind === 'short_answer' || question.kind === 'written') && <Field label="Writing height (mm)"><input type="number" min="10" max="235" step="any" value={question.height_mm} onChange={event => updateQuestion({ height_mm: +event.target.value })} /></Field>}
         </div>
+        {question.kind !== 'single_choice' && question.kind !== 'multiple_choice' && <section className="reference-answers" aria-labelledby="reference-answers-heading">
+          <h4 id="reference-answers-heading">Reference answers</h4>
+          <p className="muted">Optional. Shown to the marker during manual grading; they never score anything automatically.</p>
+          {question.kind === 'fill_blank'
+            ? <div className="option-grid">{Array.from({ length: question.blanks }, (_, position) => <Field key={position} label={`Blank ${position + 1}`}>
+              <input maxLength={400} value={question.reference_answers?.[position] ?? ''} onChange={event => {
+                const reference = Array.from({ length: question.blanks }, (_, index) => question.reference_answers?.[index] ?? '');
+                reference[position] = event.target.value;
+                let end = reference.length;
+                while (end > 0 && reference[end - 1].trim() === '') end -= 1;
+                updateQuestion({ reference_answers: reference.slice(0, end) });
+              }} />
+            </Field>)}</div>
+            : <Field label="Reference answer"><textarea maxLength={400} value={question.reference_answers?.[0] ?? ''}
+              onChange={event => updateQuestion({ reference_answers: event.target.value.trim() ? [event.target.value] : [] })} /></Field>}
+        </section>}
         {question.kind === 'single_choice' && <section className="answer-key-editor" aria-labelledby="answer-key-heading">
           <h4 id="answer-key-heading">Answer Key</h4>
           <p className="muted">Choose the one correct option.</p>
@@ -535,22 +555,27 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
           {Object.entries(active.subjective_crops).filter(([questionId]) => filter === 'all' ||
             (filter === 'pending' && !active.manual_grades[questionId]) ||
             (filter === 'graded' && active.manual_grades[questionId]?.status === 'complete') ||
-            (filter === 'review' && active.manual_grades[questionId]?.status === 'needs_review')).map(([questionId, paths]) => <div className="subjective-item" key={questionId}>
-            <div className="section-heading"><strong>Q{questionNumbers.get(questionId) ?? questionId}</strong>
-              <Field label="Score"><input aria-label={`Score for question ${questionNumbers.get(questionId) ?? questionId}`} type="number" min="0"
-                max={project.exam.questions.find(question => question.id === questionId)?.score ?? 10000} step="any"
+            (filter === 'review' && active.manual_grades[questionId]?.status === 'needs_review')).map(([questionId, paths]) => {
+            const question = project.exam.questions.find(item => item.id === questionId);
+            const number = questionNumbers.get(questionId) ?? questionId;
+            return <div className="subjective-item" key={questionId}>
+            <div className="section-heading"><strong>Q{number}</strong>
+              <Field label="Score"><input aria-label={`Score for question ${number}`} type="number" min="0"
+                max={question?.score ?? 10000} step="any"
                 value={draftScores[questionId] ?? ''} onChange={event => setDraftScores(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
-               {project.exam.questions.find(question => question.id === questionId)?.kind === 'fill_blank' &&
-                <div className="blank-score-list">{Array.from({ length: project.exam.questions.find(question => question.id === questionId)?.blanks ?? 1 }, (_, index) =>
+               {question?.kind === 'fill_blank' &&
+                <div className="blank-score-list">{Array.from({ length: question.blanks }, (_, index) =>
                   <Field key={index} label={`Blank ${index + 1}`}><input aria-label={`Blank ${index + 1} score`} type="number" min="0" step="any"
                     value={draftBlankScores[questionId]?.[index] ?? ''}
                     onChange={event => setDraftBlankScores(current => ({ ...current, [questionId]: { ...current[questionId], [index]: event.target.value } }))} /></Field>)}</div>}
             </div>
             <Field label="Comment"><textarea value={draftComments[questionId] ?? ''} onChange={event => setDraftComments(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
-            <small>Maximum {project.exam.questions.find(question => question.id === questionId)?.score ?? 0} points · revision {active.manual_grades[questionId]?.revision ?? 0} · {active.manual_grades[questionId]?.status ?? 'pending'}</small>
+            {!!question?.reference_answers?.length &&
+              <p className="reference-hint">Reference: {question.reference_answers.join(' · ')}</p>}
+            <small>Maximum {question?.score ?? 0} points · revision {active.manual_grades[questionId]?.revision ?? 0} · {active.manual_grades[questionId]?.status ?? 'pending'}</small>
             <div className="crop-list">{paths.map((path, index) => <img key={path} alt={`Question crop page ${index + 1}`}
               src={`/api/scans/${active.id}/files/${path.split('/').slice(-2).join('/')}`} />)}</div>
-          </div>)}
+          </div>; })}
           {!!Object.keys(active.subjective_crops).length && <Button disabled={busy} onClick={() => void perform(saveScores)}><Save size={15} /> Save grading</Button>}
         </>}
       </section>
