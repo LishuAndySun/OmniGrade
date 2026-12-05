@@ -1,0 +1,6 @@
+{
+  "base_url": "https://api.example.com/v1",
+  "model": "your-haiku-model",
+  "timeout": 60.0,
+  "api_key_env": "HAIKU_API_KEY"
+}

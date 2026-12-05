@@ -8,3 +8,48 @@ test-results/
 .playwright/
 EPSON008.JPG
 /omni_scans
+/models/
+/.cache/
+/.ocr-artifacts/
+
+# Local model/runtime caches
+.mlx/
+.mlx_cache/
+mlx_cache/
+.paddle/
+.paddleocr/
+.paddlex/
+paddle_cache/
+.huggingface/
+huggingface/
+hf_cache/
+.hf_cache/
+
+# Local Python environments and runtime logs
+venv/
+env/
+.venv-*/
+venv-*/
+*.log
+/logs/
+
+# Generated OCR and scan scratch outputs
+*_scans/
+/ocr-output/
+/ocr_outputs/
+/scan-output/
+/scan_outputs/
+/temp_scans/
+/ocr-temp/
+
+# Local Jev and Haiku connection configuration
+/backend/config/jev.json
+/backend/config/haiku.json
+
+# Local environment secrets, retaining distributable examples
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template

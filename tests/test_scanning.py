@@ -16,6 +16,7 @@ from backend.api import create_app
 from backend.candidate_qr import read_candidate_qr
 from backend.layout import PT, build_layout
 from backend.models import Candidate, Exam, Project, Question, Template
+from backend.ocr.region_extractor import extract_answer_regions
 from backend.pdf import render_pdf
 from backend.scanning import process_scan
 from backend.store import Store
@@ -96,6 +97,14 @@ def test_scan_pdf_omr_review_crops_and_score_restore(tmp_path: Path) -> None:
     assert len(session['subjective_crops'][fill.id]) == fill.blanks
     crop_url = f"/api/scans/{session['id']}/files/crops/{Path(session['subjective_crops'][written.id][0]).name}"
     assert client.get(crop_url).content.startswith(b'\x89PNG')
+    scan_dir = Path(session['original_path']).parent
+    aligned = cv2.imread(str(scan_dir / 'pages' / '1.png'), cv2.IMREAD_COLOR)
+    metadata = build_layout(project).metadata()
+    regions = list(extract_answer_regions(aligned, metadata, 1))
+    assert len(regions) == 1 + fill.blanks
+    for region in regions:
+        saved_crop = session['subjective_crops'][region.question_id][region.region_index - 1]
+        assert np.array_equal(region.image, cv2.imread(saved_crop, cv2.IMREAD_COLOR))
     updated = client.put(f"/api/scans/{session['id']}/scores", json={written.id: 4})
     assert updated.status_code == 200
     assert updated.json()['total_score'] == single.score + 2 + 4

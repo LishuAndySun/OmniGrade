@@ -56,6 +56,11 @@ class ObjectiveAnswerKey(Model):
     correct_option_id: str
 
 
+class RubricPoint(Model):
+    criterion: str = Field(min_length=1, max_length=400)
+    points: float = Field(ge=0, le=10000, strict=True)
+
+
 class Question(Model):
     id: str = Field(default_factory=new_id)
     number: str = Field(default='', max_length=20)
@@ -71,6 +76,11 @@ class Question(Model):
     height_mm: float = Field(default=32, ge=10, le=235)
     section_id: str | None = None
     scoring: MultipleChoiceScoring | None = None
+    rubric: list[RubricPoint] = Field(default_factory=list, max_length=50)
+    acceptable_answers: list[str] = Field(default_factory=list, max_length=50)
+    knowledge_base_version: str | None = Field(default=None, max_length=120)
+    source_import_version: str | None = Field(default=None, max_length=32)
+    source_import_data: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode='after')
     def validate_options(self) -> Self:
@@ -100,6 +110,13 @@ class Question(Model):
                 raise ValueError('Scoring awards cannot exceed the maximum question score')
         if self.kind != 'single_choice' and self.answer_key is not None:
             raise ValueError('Answer keys are only supported for single-choice questions')
+        if self.rubric:
+            if self.kind in ('single_choice', 'multiple_choice'):
+                raise ValueError('Rubrics are only supported for subjective questions')
+            if sum(point.points for point in self.rubric) > self.score + 1e-8:
+                raise ValueError('Rubric points cannot exceed the question maximum')
+        if self.acceptable_answers and self.kind in ('single_choice', 'multiple_choice'):
+            raise ValueError('Acceptable answers are only supported for subjective questions')
         if self.reference_answers:
             if self.kind in ('single_choice', 'multiple_choice'):
                 raise ValueError('Reference answers are only supported for subjective questions')
@@ -240,6 +257,24 @@ class GradeRevision(Model):
     saved_at: str
 
 
+class AutoGradeRecord(Model):
+    id: str = Field(default_factory=new_id)
+    question_id: str
+    method: Literal['deterministic', 'ai', 'manual']
+    status: Literal['complete', 'manual_required', 'needs_review', 'blocked']
+    score: float | None = Field(default=None, ge=0)
+    max_score: float = Field(ge=0)
+    original_text: str = ''
+    reasoning: str = ''
+    verdict: str = ''
+    rubric_breakdown: list[dict[str, object]] = Field(default_factory=list)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    model: str | None = None
+    source_version: str | None = None
+    created_at: str
+    error: str | None = None
+
+
 class ScanSession(Model):
     id: str = Field(default_factory=new_id)
     examination_id: str
@@ -252,6 +287,7 @@ class ScanSession(Model):
     manual_scores: dict[str, float] = Field(default_factory=dict)
     manual_grades: dict[str, ManualGrade] = Field(default_factory=dict)
     grade_history: list[GradeRevision] = Field(default_factory=list)
+    auto_grade_history: list[AutoGradeRecord] = Field(default_factory=list)
     candidate: CandidateIdentity = Field(default_factory=CandidateIdentity)
     candidate_field_crops: list[CandidateFieldCrop] = Field(default_factory=list)
     candidate_qr_crops: list[CandidateQrCrop] = Field(default_factory=list)

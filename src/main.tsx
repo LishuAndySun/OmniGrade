@@ -1,9 +1,10 @@
 import { Button, Theme } from '@radix-ui/themes';
-import { ArrowDown, ArrowUp, ClipboardList, Copy, FilePlus2, Files, LayoutTemplate, Plus, Save, ScanLine, Trash2, Upload } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ClipboardList, Copy, FilePlus2, Files, KeyRound, LayoutTemplate, Plus, Save, ScanLine, Trash2, Upload } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, comparisons, countVariables, flagVariables, kinds, message, newQuestion, type Condition, type Exam, type Kind, type Project, type Question, type ScoringPolicy, type ScoringRule, type ScanSession, type Template } from './api';
+import { api, comparisons, countVariables, flagVariables, kinds, message, newQuestion, type Condition, type Exam, type Kind, type Project, type Question, type ScoringPolicy, type ScoringRule, type ScanSession, type Template, type AutoGradeRecord, type OcrRun } from './api';
 import { AnswerKeyImport } from './answerKeyImport';
+import { OcrResults } from './ocrResults';
 import { Designer, TemplateControls } from './designer';
 import '@radix-ui/themes/styles.css';
 import './style.css';
@@ -338,7 +339,7 @@ function ExamEditor({ exam, change, onClearQuestions }: {
         </div>
         {question.kind !== 'single_choice' && question.kind !== 'multiple_choice' && <section className="reference-answers" aria-labelledby="reference-answers-heading">
           <h4 id="reference-answers-heading">Reference answers</h4>
-          <p className="muted">Optional. Shown to the marker during manual grading; they never score anything automatically.</p>
+          <p className="muted">Required for Haiku automatic grading. Add at least one reference answer and rubric point(s); leave blank to use manual grading.</p>
           {question.kind === 'fill_blank'
             ? <div className="option-grid">{Array.from({ length: question.blanks }, (_, position) => <Field key={position} label={`Blank ${position + 1}`}>
               <input maxLength={400} value={question.reference_answers?.[position] ?? ''} onChange={event => {
@@ -351,6 +352,22 @@ function ExamEditor({ exam, change, onClearQuestions }: {
             </Field>)}</div>
             : <Field label="Reference answer"><textarea maxLength={400} value={question.reference_answers?.[0] ?? ''}
               onChange={event => updateQuestion({ reference_answers: event.target.value.trim() ? [event.target.value] : [] })} /></Field>}
+          <div className="rubric-editor">
+            <h4>Rubric</h4>
+            <p className="muted">Define how the maximum score is awarded. Rubric points must not exceed {question.score}.</p>
+            {(question.rubric ?? []).map((point, index) => <div className="pair" key={index}>
+              <Field label={`Criterion ${index + 1}`}><input maxLength={400} value={point.criterion} onChange={event => {
+                const rubric = [...(question.rubric ?? [])]; rubric[index] = { ...point, criterion: event.target.value };
+                updateQuestion({ rubric });
+              }} /></Field>
+              <Field label="Points"><input type="number" min="0" max={question.score} step="any" value={point.points} onChange={event => {
+                const rubric = [...(question.rubric ?? [])]; rubric[index] = { ...point, points: +event.target.value };
+                updateQuestion({ rubric });
+              }} /></Field>
+              <Button type="button" variant="soft" color="red" onClick={() => updateQuestion({ rubric: (question.rubric ?? []).filter((_, itemIndex) => itemIndex !== index) })}>Remove</Button>
+            </div>)}
+            <Button type="button" variant="soft" onClick={() => updateQuestion({ rubric: [...(question.rubric ?? []), { criterion: `Criterion ${(question.rubric ?? []).length + 1}`, points: 0 }] })}>Add rubric point</Button>
+          </div>
         </section>}
         {question.kind === 'single_choice' && <section className="answer-key-editor" aria-labelledby="answer-key-heading">
           <h4 id="answer-key-heading">Answer Key</h4>
@@ -372,9 +389,9 @@ function ExamEditor({ exam, change, onClearQuestions }: {
 }
 
 function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSelectedExamId, active: selectedScan, setActive, perform, busy }: {
-  projects: Project[]; sessions: ScanSession[]; setSessions: (sessions: ScanSession[]) => void;
+  projects: Project[]; sessions: ScanSession[]; setSessions: React.Dispatch<React.SetStateAction<ScanSession[]>>;
   selectedExamId: string; setSelectedExamId: (id: string) => void;
-  active: ScanSession | undefined; setActive: (session: ScanSession | undefined) => void;
+  active: ScanSession | undefined; setActive: React.Dispatch<React.SetStateAction<ScanSession | undefined>>;
   perform: (action: () => Promise<void>) => void; busy: boolean;
 }) {
   const project = projects.find(item => item.exam.id === selectedExamId) ?? projects[0];
@@ -389,19 +406,23 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
   const [editingCandidateId, setEditingCandidateId] = useState<string>();
   const [filter, setFilter] = useState<'all' | 'pending' | 'graded' | 'review'>('all');
   const [uploading, setUploading] = useState(false);
+  const [history, setHistory] = useState<{
+    scanId: string; runs: OcrRun[]; grades?: AutoGradeRecord[]; loading: boolean; error?: string;
+  }>();
+  const historyRequest = useRef<AbortController | null>(null);
+  const [marking, setMarking] = useState(false);
+  const [markingStatus, setMarkingStatus] = useState('');
   const automaticIdentity = active?.candidate.status === 'confirmed' &&
     ['qr', 'barcode'].includes(active.candidate.source);
   const showCandidateForm = !automaticIdentity || editingCandidateId === active?.id;
-  const manualScores = active?.manual_scores;
-  const manualGrades = active?.manual_grades;
   useEffect(() => {
-    setDraftScores(Object.fromEntries(Object.entries(manualScores ?? {}).map(([id, score]) => [id, String(score)])));
-    setDraftComments(Object.fromEntries(Object.entries(manualGrades ?? {}).map(([id, grade]) => [id, grade.comment])));
-    setDraftBlankScores(Object.fromEntries(Object.entries(manualGrades ?? {}).map(([id, grade]) =>
-      [id, Object.fromEntries(Object.entries(grade.blank_scores ?? {}).map(([index, score]) => [Number(index), String(score)]))])));
-  }, [manualScores, manualGrades]);
+    setDraftScores({});
+    setDraftComments({});
+    setDraftBlankScores({});
+  }, [active?.id]);
   const identity = active?.candidate;
   const scanId = active?.id;
+  useEffect(() => { setMarkingStatus(''); }, [scanId]);
   const candidateChanged = candidateId.trim() !== (identity?.external_id ?? '') ||
     candidateName.trim() !== (identity?.display_name ?? '');
   const candidateCrops = active?.candidate_field_crops ?? [];
@@ -428,24 +449,93 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
     } finally { setUploading(false); }
   }
   const questionNumbers = new Map(project?.exam.questions.map((question, index) => [question.id, question.number || String(index + 1)]) ?? []);
+  const refreshScanHistory = useCallback(async (id: string) => {
+    historyRequest.current?.abort();
+    const controller = new AbortController();
+    historyRequest.current = controller;
+    setHistory(current => ({ ...(current?.scanId === id ? current : { scanId: id, runs: [] }), loading: true, error: undefined }));
+    const path = `/scans/${encodeURIComponent(id)}`;
+    const [ocr, grades] = await Promise.allSettled([
+      api<OcrRun[]>(`${path}/ocr`, 'GET', undefined, controller.signal),
+      api<AutoGradeRecord[]>(`${path}/grades/automatic`, 'GET', undefined, controller.signal),
+    ]);
+    if (controller.signal.aborted) return false;
+    const errors = [ocr, grades].flatMap(result => result.status === 'rejected' ? [message(result.reason)] : []);
+    setHistory(current => current?.scanId === id ? {
+      scanId: id, loading: false, error: errors.join(' · ') || undefined,
+      runs: ocr.status === 'fulfilled' ? [...ocr.value].sort((a, b) => b.created_at.localeCompare(a.created_at)) : current.runs,
+      grades: grades.status === 'fulfilled' ? grades.value : current.grades,
+    } : current);
+    return errors.length === 0;
+  }, []);
+  useEffect(() => {
+    if (scanId) void refreshScanHistory(scanId);
+    return () => historyRequest.current?.abort();
+  }, [scanId, refreshScanHistory]);
+  const currentHistory = history?.scanId === scanId ? history : undefined;
+  function latestAutoGrade(questionId: string) {
+    return (currentHistory?.grades ?? active?.auto_grade_history ?? []).filter(item => item.question_id === questionId).at(-1);
+  }
+  function blankValues(questionId: string): Record<number, string> {
+    const saved = active?.manual_grades[questionId]?.blank_scores ?? {};
+    return { ...Object.fromEntries(Object.entries(saved).map(([index, value]) => [index, String(value)])), ...draftBlankScores[questionId] };
+  }
+  function commentValue(questionId: string) {
+    return draftComments[questionId] ?? active?.manual_grades[questionId]?.comment ?? '';
+  }
+  function scoreValue(questionId: string) {
+    const blanks = Object.values(blankValues(questionId)).filter(value => value !== '');
+    if (blanks.length) return String(blanks.reduce((total, value) => total + Number(value), 0));
+    if (draftScores[questionId] !== undefined) return draftScores[questionId];
+    const savedScore = active?.manual_grades[questionId]?.score ?? active?.manual_scores[questionId];
+    if (savedScore !== undefined) return String(savedScore);
+    if (!currentHistory || currentHistory.loading || currentHistory.error) return '';
+    const latestOcr = currentHistory.runs.find(run => run.result.question_id === questionId);
+    const latest = latestAutoGrade(questionId);
+    return latestOcr?.completed_at && latestOcr.result.ocr_status === 'validated' && latestOcr.result.auto_grading_allowed &&
+      latest?.status === 'complete' && latest.score != null && Number.isFinite(latest.score) &&
+      latest.original_text === latestOcr.result.recognized_text && Date.parse(latest.created_at) >= Date.parse(latestOcr.completed_at)
+      ? String(latest.score) : '';
+  }
+  async function recognizeAndMark() {
+    if (!active) return;
+    setMarking(true);
+    setMarkingStatus('Recognizing answers, validating with Jev, and marking…');
+    try {
+      await api(`/scans/${encodeURIComponent(active.id)}/ocr`, 'POST');
+      const refreshed = await refreshScanHistory(active.id);
+      setMarkingStatus(refreshed
+        ? 'OCR & Mark finished. Review the results and select Save grading to confirm scores.'
+        : 'OCR & Mark finished. Reload OCR history to check the results.');
+    } catch (reason) {
+      await refreshScanHistory(active.id);
+      setMarkingStatus('OCR & Mark stopped. Review any completed results before retrying.');
+      throw reason;
+    } finally {
+      setMarking(false);
+    }
+  }
   async function saveScores() {
     if (!active || !project) return;
     let result = active;
-    for (const [questionId, value] of Object.entries(draftScores)) {
+    for (const questionId of Object.keys(active.subjective_crops)) {
+      const value = scoreValue(questionId);
       if (value === '') continue;
-      const question = project.exam.questions.find(item => item.id === questionId);
-      const blankScores = Object.fromEntries(Object.entries(draftBlankScores[questionId] ?? {})
+      const blankScores = Object.fromEntries(Object.entries(blankValues(questionId))
         .filter(([, blankScore]) => blankScore !== '').map(([index, blankScore]) => [index, Number(blankScore)]));
-      const score = question?.kind === 'fill_blank'
-        ? Object.values(blankScores).reduce((total, blankScore) => total + blankScore, 0)
-        : Number(value);
-      result = await api<ScanSession>(`/scans/${active.id}/grades/${questionId}`, 'PUT', {
-        score, comment: draftComments[questionId] ?? '', status: 'complete',
-        blank_scores: blankScores, graded_by: result.candidate.display_name || '',
+      const score = Number(value);
+      const comment = commentValue(questionId);
+      const existing = result.manual_grades[questionId];
+      if (existing?.status === 'complete' && existing.score === score && existing.comment === comment &&
+        Object.keys(existing.blank_scores).length === Object.keys(blankScores).length &&
+        Object.entries(blankScores).every(([index, points]) => existing.blank_scores[Number(index)] === points)) continue;
+      const saved = await api<ScanSession>(`/scans/${encodeURIComponent(active.id)}/grades/${encodeURIComponent(questionId)}`, 'PUT', {
+        score, comment, status: 'complete', blank_scores: blankScores, graded_by: result.candidate.display_name || '',
       });
+      result = saved;
+      setActive(current => current?.id === saved.id ? saved : current);
+      setSessions(current => current.map(item => item.id === saved.id ? saved : item));
     }
-    setActive(result);
-    setSessions(sessions.map(item => item.id === result.id ? result : item));
   }
   async function saveCandidate() {
     if (!active || !candidateId.trim()) return;
@@ -492,7 +582,12 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
       </section>
       <section className="grade-panel">
         {!active || !project ? <p className="muted">Choose a scan task to review.</p> : <>
-          <div className="section-heading"><div><h2>{active.original_filename}</h2><span className="muted">{active.status} · Total {active.total_score} pts</span></div></div>
+          <div className="section-heading"><div><h2>{active.original_filename}</h2><span className="muted">{active.status} · Total {active.total_score} pts</span></div>
+            <Button disabled={busy || !Object.keys(active.subjective_crops).length} onClick={() => perform(recognizeAndMark)}>
+              <ScanLine size={15} /> {marking ? 'OCR & Mark…' : 'OCR & Mark'}
+            </Button>
+          </div>
+          {markingStatus && <p role="status">{markingStatus}</p>}
           {active.errors.map((item, index) => <p role="alert" className="error" key={index}>{item}</p>)}
           <div className="page-status">{active.pages.map(page => <span key={page.page}>Page {page.page}: {page.status}{page.error ? ` · ${page.error}` : ''}</span>)}</div>
           <div className="candidate-review">
@@ -558,23 +653,50 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
             (filter === 'review' && active.manual_grades[questionId]?.status === 'needs_review')).map(([questionId, paths]) => {
             const question = project.exam.questions.find(item => item.id === questionId);
             const number = questionNumbers.get(questionId) ?? questionId;
+            const latestAuto = latestAutoGrade(questionId);
+            const blanks = blankValues(questionId);
             return <div className="subjective-item" key={questionId}>
             <div className="section-heading"><strong>Q{number}</strong>
               <Field label="Score"><input aria-label={`Score for question ${number}`} type="number" min="0"
                 max={question?.score ?? 10000} step="any"
-                value={draftScores[questionId] ?? ''} onChange={event => setDraftScores(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
+                value={scoreValue(questionId)} readOnly={Object.values(blanks).some(value => value !== '')}
+                onChange={event => setDraftScores(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
                {question?.kind === 'fill_blank' &&
                 <div className="blank-score-list">{Array.from({ length: question.blanks }, (_, index) =>
                   <Field key={index} label={`Blank ${index + 1}`}><input aria-label={`Blank ${index + 1} score`} type="number" min="0" step="any"
-                    value={draftBlankScores[questionId]?.[index] ?? ''}
+                    value={blanks[index] ?? ''}
                     onChange={event => setDraftBlankScores(current => ({ ...current, [questionId]: { ...current[questionId], [index]: event.target.value } }))} /></Field>)}</div>}
             </div>
-            <Field label="Comment"><textarea value={draftComments[questionId] ?? ''} onChange={event => setDraftComments(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
+            <Field label="Comment"><textarea value={commentValue(questionId)} onChange={event => setDraftComments(current => ({ ...current, [questionId]: event.target.value }))} /></Field>
             {!!question?.reference_answers?.length &&
               <p className="reference-hint">Reference: {question.reference_answers.join(' · ')}</p>}
+            {latestAuto && <div className="auto-grade-result">
+              <strong>Automatic grade: {latestAuto.score ?? 'Manual review'} / {latestAuto.max_score} · {latestAuto.status}</strong>
+              <p>{latestAuto.reasoning}</p>
+              {latestAuto.error && <p className="error">Haiku error: {latestAuto.error}</p>}
+              {!!latestAuto.rubric_breakdown.length && <ul>{latestAuto.rubric_breakdown.map(item =>
+                <li key={item.criterion}>{item.criterion}: {item.score}</li>)}</ul>}
+              {latestAuto.method === 'ai' && <small>{[
+                latestAuto.model,
+                latestAuto.confidence != null ? `confidence ${latestAuto.confidence}` : null,
+                latestAuto.source_version,
+              ].filter(Boolean).join(' · ')}</small>}
+              {latestAuto.method === 'ai' && <Button size="1" variant="soft" disabled={busy || !!active.manual_grades[questionId] || latestAuto.status === 'complete'} onClick={() => void perform(async () => {
+                const scanPath = `/scans/${encodeURIComponent(active.id)}`;
+                try {
+                  await api<AutoGradeRecord>(`${scanPath}/grades/automatic/${encodeURIComponent(questionId)}`, 'POST');
+                } finally {
+                  await refreshScanHistory(active.id);
+                }
+              })}>Retry Haiku grading</Button>}
+            </div>}
             <small>Maximum {question?.score ?? 0} points · revision {active.manual_grades[questionId]?.revision ?? 0} · {active.manual_grades[questionId]?.status ?? 'pending'}</small>
             <div className="crop-list">{paths.map((path, index) => <img key={path} alt={`Question crop page ${index + 1}`}
               src={`/api/scans/${active.id}/files/${path.split('/').slice(-2).join('/')}`} />)}</div>
+            <OcrResults key={`${active.id}:${questionId}`} scanId={active.id} questionId={questionId} number={String(number)} disabled={busy}
+              runs={currentHistory?.runs.filter(run => run.result.question_id === questionId) ?? []}
+              loading={currentHistory?.loading ?? true} historyError={currentHistory?.error}
+              onRecognize={action => void perform(action)} refreshHistory={() => refreshScanHistory(active.id)} />
           </div>; })}
           {!!Object.keys(active.subjective_crops).length && <Button disabled={busy} onClick={() => void perform(saveScores)}><Save size={15} /> Save grading</Button>}
         </>}
@@ -583,7 +705,91 @@ function ScanWorkspace({ projects, sessions, setSessions, selectedExamId, setSel
   </div>;
 }
 
-type Screen = 'exams' | 'templates' | 'editor' | 'designer' | 'scans';
+type Screen = 'exams' | 'templates' | 'editor' | 'designer' | 'scans' | 'settings';
+
+function Settings() {
+  const [jev, setJev] = useState({ baseUrl: '', model: '', apiKey: '', configured: false });
+  const [haiku, setHaiku] = useState({ baseUrl: '', model: '', apiKey: '', configured: false });
+  const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    void Promise.all([
+      api<{ configured: boolean }>('/jev/status').then(result => setJev(current => ({ ...current, configured: result.configured }))),
+      api<{ configured: boolean }>('/haiku/status').then(result => setHaiku(current => ({ ...current, configured: result.configured }))),
+    ]).catch(failure => setError(message(failure)));
+  }, []);
+
+  function normalizeBaseUrl(value: string) {
+    const trimmed = value.trim().replace(/\/+$/, '');
+    if (/^https:\/\/api\.kourichat\.com$/i.test(trimmed) || /^https:\/\/api\.kouri\.chat$/i.test(trimmed)) return `${trimmed}/v1`;
+    return trimmed;
+  }
+
+  async function verifyProvider(provider: 'jev' | 'haiku', values: typeof jev) {
+    const endpoint = provider === 'jev' ? '/jev/verify' : '/haiku/verify';
+    const result = await api<{ configured: boolean; verified: boolean; model: string }>(endpoint, 'POST', {
+      base_url: normalizeBaseUrl(values.baseUrl), model: values.model.trim(), api_key: values.apiKey, timeout: 60,
+    });
+    const update = provider === 'jev' ? setJev : setHaiku;
+    update(current => ({ ...current, configured: result.configured, apiKey: '' }));
+    return result.model;
+  }
+
+  async function verify(provider: 'jev' | 'haiku') {
+    setBusy(true); setError(''); setStatus('');
+    try {
+      const values = provider === 'jev' ? jev : haiku;
+      const model = await verifyProvider(provider, values);
+      setStatus(`${provider === 'jev' ? 'Jev' : 'Haiku'} connection verified for ${model}.`);
+    } catch (failure) { setError(message(failure)); }
+    finally { setBusy(false); }
+  }
+
+  async function syncBoth() {
+    setBusy(true); setSyncing(true); setError(''); setStatus('');
+    try {
+      const model = await verifyProvider('jev', jev);
+      const synced = { ...jev, model, apiKey: jev.apiKey };
+      setHaiku(synced);
+      const haikuModel = await verifyProvider('haiku', synced);
+      setStatus(`Both connections verified. Jev: ${model}; Haiku: ${haikuModel}.`);
+    } catch (failure) { setError(message(failure)); }
+    finally { setBusy(false); setSyncing(false); }
+  }
+
+  function providerForm(title: string, provider: 'jev' | 'haiku', values: typeof jev, update: typeof setJev) {
+    return <div className="jev-provider">
+      <h3>{title}</h3>
+      <Field label="Base URL"><input type="url" autoComplete="url" placeholder="https://provider.example/v1" value={values.baseUrl}
+        onChange={event => update(current => ({ ...current, baseUrl: event.target.value }))} /></Field>
+      <Field label="Model"><input autoComplete="off" value={values.model}
+        onChange={event => update(current => ({ ...current, model: event.target.value }))} /></Field>
+      <Field label="API key"><input type="password" autoComplete="new-password" value={values.apiKey}
+        onChange={event => update(current => ({ ...current, apiKey: event.target.value }))} /></Field>
+      <p className="muted">Request: <code>{normalizeBaseUrl(values.baseUrl) || '…'}/chat/completions</code>. API key stays in backend memory until restart.</p>
+      <Button disabled={busy || !values.baseUrl.trim() || !values.model.trim() || !values.apiKey} onClick={() => void verify(provider)}>
+        <KeyRound size={15} /> {busy ? 'Verifying…' : `Save and verify ${title}`}
+      </Button>
+      {values.configured && <p role="status" className="jev-state">{title} is verified and active.</p>}
+    </div>;
+  }
+
+  return <section className="jev-settings">
+    <h2>AI provider connections</h2>
+    <p className="muted">Configure Jev semantic validation and Haiku grading independently. Their API keys and settings may use different providers.</p>
+    <div className="jev-form">
+      {providerForm('Jev', 'jev', jev, setJev)}
+      {providerForm('Haiku', 'haiku', haiku, setHaiku)}
+      <Button variant="soft" disabled={busy || !jev.baseUrl.trim() || !jev.model.trim() || !jev.apiKey}
+        onClick={() => void syncBoth()}>{syncing ? 'Syncing both…' : 'Use Jev settings for both'}</Button>
+    </div>
+    {status && <p role="status" className="jev-state">{status}</p>}
+    {error && <p role="alert" className="error">{error}</p>}
+  </section>;
+}
 
 function App() {
   const [screen, setScreen] = useState<Screen>('exams');
@@ -632,7 +838,7 @@ function App() {
     setNotice('');
   }
 
-  function leave(target: 'exams' | 'templates') {
+  function leave(target: 'exams' | 'templates' | 'settings') {
     setError('');
     setNotice('');
     setScreen(target);
@@ -642,6 +848,25 @@ function App() {
     if (!dirty || window.confirm('Discard unsaved examination changes?')) void perform(action);
   }
 
+  function renderExamRecord(item: Project) {
+    return <div className="record" key={item.exam.id}>
+      <button type="button" className="record-link" onClick={() => replace(async () => open(await api<Project>(`/exams/${item.exam.id}`)))}><ClipboardList size={19} /><span>{item.exam.name}<small>{item.exam.questions.length} questions · {item.template.columns} columns</small></span></button>
+      <span className="badge">{item.exam.status}</span>
+      <div className="actions">
+        <IconButton label={`Duplicate ${item.exam.name}`} disabled={busy} onClick={() => void perform(async () => { await api(`/exams/${item.exam.id}/duplicate`, 'POST'); await refresh(); })}><Copy size={15} /></IconButton>
+        <IconButton label={`Delete ${item.exam.name}`} disabled={busy} onClick={() => {
+          if (window.confirm(`Delete ${item.exam.name}?`)) void perform(async () => {
+            await api(`/exams/${item.exam.id}`, 'DELETE');
+            if (project?.exam.id === item.exam.id) { setProject(undefined); setDirty(false); }
+            await refresh();
+          });
+        }}><Trash2 size={15} /></IconButton>
+      </div>
+    </div>;
+  }
+
+  const ongoingExams = projects.filter(item => item.exam.status !== 'finished');
+  const finishedExams = projects.filter(item => item.exam.status === 'finished');
   const active = (screen === 'editor' || screen === 'designer') && project;
   return <Theme accentColor="jade" grayColor="sage" radius="small" scaling="100%">
     <div className="app-shell"><aside className="sidebar">
@@ -651,10 +876,11 @@ function App() {
         <button type="button" aria-current={screen === 'templates' ? 'page' : undefined} onClick={() => leave('templates')}><LayoutTemplate size={18} /> Templates</button>
         <button type="button" disabled={busy} aria-current={screen === 'scans' ? 'page' : undefined} onClick={() => { setScreen('scans'); void perform(async () => setScanSessions(await api<ScanSession[]>('/scans'))); }}><ScanLine size={18} /> Scans & grading</button>
         {project && <button type="button" aria-current={active ? 'page' : undefined} onClick={() => setScreen('editor')}><Files size={18} /> Current exam</button>}
+        <button type="button" aria-current={screen === 'settings' ? 'page' : undefined} onClick={() => leave('settings')}><KeyRound size={18} /> Settings</button>
       </nav>
     </aside><main>
       <header className="masthead"><div className="head-inner">
-        <div><div className="eyebrow">{active ? 'Examination workspace' : 'Workspace'}</div><h1>{active ? project.exam.name || 'Untitled examination' : screen === 'templates' ? 'Template library' : 'Examinations'}</h1></div>
+        <div><div className="eyebrow">{active ? 'Examination workspace' : 'Workspace'}</div><h1>{active ? project.exam.name || 'Untitled examination' : screen === 'templates' ? 'Template library' : screen === 'settings' ? 'Settings' : 'Examinations'}</h1></div>
         <div className="actions">
           {screen === 'exams' && <>
             <Button variant="outline" disabled={busy} onClick={() => replace(async () => { open(await api<Project>('/exams?sample=true', 'POST')); await refresh(); })}><FilePlus2 size={16} /> Load example</Button>
@@ -675,21 +901,13 @@ function App() {
         {screen === 'exams' && <section className="record-section">
           <div className="section-heading"><h2>Recent examinations</h2><span className="mono">{projects.length} saved</span></div>
           {projects.length === 0 && <p className="muted">No saved examinations.</p>}
-          {projects.map(item => <div className="record" key={item.exam.id}>
-            <button type="button" className="record-link" onClick={() => replace(async () => open(await api<Project>(`/exams/${item.exam.id}`)))}><ClipboardList size={19} /><span>{item.exam.name}<small>{item.exam.questions.length} questions · {item.template.columns} columns</small></span></button>
-            <span className="badge">{item.exam.status}</span>
-            <div className="actions">
-              <IconButton label={`Duplicate ${item.exam.name}`} disabled={busy} onClick={() => void perform(async () => { await api(`/exams/${item.exam.id}/duplicate`, 'POST'); await refresh(); })}><Copy size={15} /></IconButton>
-              <IconButton label={`Delete ${item.exam.name}`} disabled={busy} onClick={() => {
-                if (window.confirm(`Delete ${item.exam.name}?`)) void perform(async () => {
-                  await api(`/exams/${item.exam.id}`, 'DELETE');
-                  if (project?.exam.id === item.exam.id) { setProject(undefined); setDirty(false); }
-                  await refresh();
-                });
-              }}><Trash2 size={15} /></IconButton>
-            </div>
-          </div>)}
+          {ongoingExams.map(renderExamRecord)}
+          {finishedExams.length > 0 && <details className="finished-exams">
+            <summary>Finished examinations <span className="mono">({finishedExams.length})</span></summary>
+            {finishedExams.map(renderExamRecord)}
+          </details>}
         </section>}
+        {screen === 'settings' && <Settings />}
         {screen === 'scans' && <ScanWorkspace projects={projects} sessions={scanSessions} setSessions={setScanSessions}
           selectedExamId={scanExamId} setSelectedExamId={setScanExamId}
           active={activeScan} setActive={setActiveScan} perform={perform} busy={busy} />}

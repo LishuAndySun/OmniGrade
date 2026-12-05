@@ -1,10 +1,11 @@
 import csv
+import json
 import math
 import re
 from io import StringIO
 from string import ascii_uppercase
 
-from .models import MAX_EXAM_QUESTIONS, Exam, Model, MultipleChoiceScoring, ObjectiveAnswerKey, Question, numbered_questions
+from .models import MAX_EXAM_QUESTIONS, Exam, Model, MultipleChoiceScoring, ObjectiveAnswerKey, Question, RubricPoint, numbered_questions
 
 CHOICE_KINDS = ('single_choice', 'multiple_choice')
 SUBJECTIVE_KINDS = ('fill_blank', 'short_answer', 'written')
@@ -13,13 +14,22 @@ ANSWER_HEADERS = {'answer', 'answers', 'key', '答案', '正确答案'}
 KIND_HEADERS = {'kind', 'type', 'question_type', 'question type', '题型', '类型'}
 SCORE_HEADERS = {'score', 'points', 'point', 'pts', 'max_score', '分值', '满分', '分数'}
 BLANKS_HEADERS = {'blanks', 'blank', 'blank_count', '空', '空格', '空数', '空格数'}
-TITLE_HEADERS = {'title', 'prompt', 'instruction', 'instructions', 'question_title', '题目', '题干', '说明', '评分标准'}
+TITLE_HEADERS = {'title', 'prompt', 'instruction', 'instructions', 'question_title', '题目', '题干', '说明'}
+VERSION_HEADERS = {'schema_version'}
+ID_HEADERS = {'question_id'}
+RUBRIC_HEADERS = {'rubric'}
+ACCEPTABLE_HEADERS = {'acceptable_answers'}
 HEADER_ROLES = (
-    ('answer', ANSWER_HEADERS),
+    ('answer', ANSWER_HEADERS - {'reference_answer'}),
+    ('reference_answer', {'reference_answer'}),
     ('kind', KIND_HEADERS),
     ('score', SCORE_HEADERS),
     ('blanks', BLANKS_HEADERS),
     ('title', TITLE_HEADERS),
+    ('question_id', ID_HEADERS),
+    ('rubric', RUBRIC_HEADERS),
+    ('acceptable_answers', ACCEPTABLE_HEADERS),
+    ('schema_version', VERSION_HEADERS),
 )
 KIND_ALIASES = {
     'single_choice': ('single_choice', 'single', 'sc', '单选', '单选题'),
@@ -164,6 +174,8 @@ def _details_problem(question: Question, score: float | None, blanks: int | None
                     f'{limit} blank(s); raise the blanks column or check the "|" separators.')
     if len(title) > 400:
         return 'The title must contain at most 400 characters.'
+    if question.rubric and sum(point.points for point in question.rubric) > (score if score is not None else question.score) + 1e-8:
+        return 'Rubric points cannot exceed the question maximum.'
     if score is not None and question.scoring is not None:
         awarded = max([question.scoring.default_score] + [rule.score for rule in question.scoring.rules])
         if awarded > score:
@@ -228,6 +240,17 @@ def import_answer_keys(
         header = [cell.strip().lower() for cell in next(reader, [])]
         if not header:
             raise ValueError('CSV header needs a question column, for example question,answer.')
+        version_index = next((index for index, name in enumerate(header) if name in VERSION_HEADERS), None)
+        version = None
+        if version_index is not None:
+            versions = {row[version_index].strip() for row in list(reader) if version_index < len(row) and row[version_index].strip()}
+            reader = csv.reader(StringIO(content.removeprefix('\ufeff'), newline=''), strict=True)
+            next(reader, None)
+            if versions != {'2'}:
+                raise ValueError('Unsupported or inconsistent CSV schema_version; supported version is 2.')
+            version = '2'
+        if version == '2' and (sum(name in VERSION_HEADERS for name in header) != 1 or sum(name in ID_HEADERS for name in header) != 1):
+            raise ValueError('Version 2 CSV must contain exactly one schema_version and question_id column.')
         question_index = next((index for index, name in enumerate(header) if name in QUESTION_HEADERS), None)
         if question_index is None:
             raise ValueError('CSV header needs a question column, for example question,answer.')
@@ -247,11 +270,38 @@ def import_answer_keys(
                 ))
                 continue
             seen.add(number)
-            answer = '|'.join(cells.get('answer', []))
+            answer = '|'.join(cells.get('answer', []) or cells.get('reference_answer', []))
             kind_text = next(iter(cells.get('kind', [])), '')
             raw_score = next(iter(cells.get('score', [])), '')
             raw_blanks = next(iter(cells.get('blanks', [])), '')
             title = ' '.join(cells.get('title', []))
+            question_id = next(iter(cells.get('question_id', [])), '')
+            rubric_raw = next(iter(cells.get('rubric', [])), '')
+            acceptable_raw = next(iter(cells.get('acceptable_answers', [])), '')
+            row_version = next(iter(cells.get('schema_version', [])), '')
+            if version == '2' and row_version != '2':
+                problems.append(ImportProblem(line=line, message='Every version 2 row must declare schema_version=2.'))
+                continue
+            if version is None and any((question_id, rubric_raw, acceptable_raw, bool(cells.get('reference_answer')))):
+                problems.append(ImportProblem(line=line, message='Extended fields require an explicit schema_version=2 column.'))
+                continue
+            if version == '2' and not question_id:
+                problems.append(ImportProblem(line=line, message='Version 2 rows require a question_id.'))
+                continue
+            rubric_data = []
+            if rubric_raw:
+                try:
+                    rubric_data = json.loads(rubric_raw)
+                    if not isinstance(rubric_data, list):
+                        raise ValueError
+                    rubric_data = [{'criterion': str(item['criterion']), 'points': float(item['points'])}
+                                   for item in rubric_data if isinstance(item, dict)]
+                    if len(rubric_data) != len(json.loads(rubric_raw)):
+                        raise ValueError
+                except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+                    problems.append(ImportProblem(line=line, message='Rubric must be a JSON array of {"criterion", "points"} objects.'))
+                    continue
+            acceptable = _reference_answers(acceptable_raw)
             kind = KIND_NAMES.get(_normalise(kind_text)) if kind_text else None
             if kind_text and kind is None:
                 problems.append(ImportProblem(line=line, message=(
@@ -282,6 +332,15 @@ def import_answer_keys(
                     continue
             existing = questions.get(number) is not None
             question = questions.get(number)
+            if question is not None and version == '2' and question.id != question_id:
+                problems.append(ImportProblem(line=line, message=f'Question ID does not match question number {number!r}.'))
+                continue
+            if question is None and version == '2' and any(item.id == question_id for item in exam.questions):
+                problems.append(ImportProblem(line=line, message=f'Question ID {question_id!r} is already assigned to another question.'))
+                continue
+            if question is None and version == '2' and number in questions:
+                problems.append(ImportProblem(line=line, message=f'Question number {number!r} is not mapped to its existing Question ID.'))
+                continue
             if question is None:
                 if len(exam.questions) >= MAX_EXAM_QUESTIONS:
                     problems.append(ImportProblem(
@@ -300,6 +359,21 @@ def import_answer_keys(
                     problems.append(ImportProblem(line=line, message=f'Question {number!r}: {detail}'))
                     continue
                 _apply_details(question, score, blanks, title, reference)
+                if version == '2':
+                    if question.kind in CHOICE_KINDS and (rubric_data or acceptable):
+                        problems.append(ImportProblem(line=line, message='Rubric and acceptable answers apply only to subjective questions.'))
+                        continue
+                    try:
+                        rubric_points = [item['points'] for item in rubric_data]
+                        if any(not math.isfinite(value) or value < 0 for value in rubric_points):
+                            raise ValueError
+                        question.rubric = [RubricPoint.model_validate(item) for item in rubric_data]
+                    except (TypeError, ValueError):
+                        problems.append(ImportProblem(line=line, message='Rubric points must be non-negative numbers.'))
+                        continue
+                    question.source_import_version = '2'
+                    question.source_import_data = {'question_id': question_id, **{key: '|'.join(values) for key, values in cells.items()}, '_raw_row': json.dumps(row, ensure_ascii=False)}
+                    question.acceptable_answers = acceptable
                 if question.kind in CHOICE_KINDS:
                     problem, value = _set_key(question, number, answer)
                     if problem:
@@ -310,6 +384,22 @@ def import_answer_keys(
                 created.append(number)
             else:
                 reference: list[str] | None = None
+                if version == '2':
+                    incoming_reference = _reference_answers(answer) if answer and question.kind in SUBJECTIVE_KINDS else None
+                    incoming_key = answer if answer and question.kind in CHOICE_KINDS else None
+                    saved_key = (question.answer_key.correct_option_id if question.answer_key else
+                                 '|'.join(question.scoring.correct_options) if question.scoring else None)
+                    conflicts = (
+                        (score is not None and score != question.score)
+                        or (kind_text and kind != question.kind)
+                        or (incoming_key is not None and saved_key is not None and incoming_key != saved_key)
+                        or (incoming_reference is not None and question.reference_answers and incoming_reference != question.reference_answers)
+                        or (rubric_data and question.rubric and rubric_data != [point.model_dump() for point in question.rubric])
+                        or (acceptable and question.acceptable_answers and acceptable != question.acceptable_answers)
+                    )
+                    if conflicts:
+                        problems.append(ImportProblem(line=line, message='Version 2 import conflicts with saved grading configuration; existing data was preserved.'))
+                        continue
                 if kind_text and kind != question.kind:
                     if question.answer_key is not None or question.scoring is not None:
                         problems.append(ImportProblem(line=line, message=(
@@ -328,17 +418,46 @@ def import_answer_keys(
                         question.reference_answers = question.reference_answers[:1]
                 if question.kind in SUBJECTIVE_KINDS and answer:
                     reference = _reference_answers(answer)
+                    if version == '2' and question.reference_answers and question.reference_answers != reference:
+                        problems.append(ImportProblem(line=line, message='Saved reference answers differ; existing configuration was preserved.'))
+                        reference = None
                 detail = _details_problem(question, score, blanks, title, reference)
                 if detail:
                     problems.append(ImportProblem(line=line, message=f'Question {number!r}: {detail}'))
                     continue
+                if version == '2' and question.kind in SUBJECTIVE_KINDS and question.reference_answers and not reference:
+                    reference = None
                 if question.kind in CHOICE_KINDS:
-                    problem, value = _set_key(question, number, answer)
+                    if version == '2' and question.answer_key is not None:
+                        problem, value = None, question.answer_key.correct_option_id
+                    elif version == '2' and question.scoring is not None:
+                        problem, value = None, '|'.join(question.scoring.correct_options)
+                    else:
+                        problem, value = _set_key(question, number, answer)
                     if problem:
                         problems.append(ImportProblem(line=line, message=problem))
                         continue
                     imported[number] = value
                 _apply_details(question, score, blanks, title, reference)
+                if version == '2':
+                    question.source_import_version = '2'
+                    question.source_import_data = {'question_id': question_id, **{key: '|'.join(values) for key, values in cells.items()}, '_raw_row': json.dumps(row, ensure_ascii=False)}
+                    if acceptable:
+                        if question.acceptable_answers and question.acceptable_answers != acceptable:
+                            problems.append(ImportProblem(line=line, message='Saved acceptable answers differ; existing configuration was preserved.'))
+                        elif not question.acceptable_answers:
+                            question.acceptable_answers = acceptable
+                    if rubric_data:
+                        incoming_rubric = [RubricPoint.model_validate(item) for item in rubric_data]
+                        if question.rubric and [point.model_dump() for point in question.rubric] != rubric_data:
+                            problems.append(ImportProblem(line=line, message='Saved rubric differs; existing configuration was preserved.'))
+                        elif not question.rubric:
+                            question.rubric = incoming_rubric
+                    if reference:
+                        if question.reference_answers and question.reference_answers != reference:
+                            problems.append(ImportProblem(line=line, message='Saved reference answers differ; existing configuration was preserved.'))
+                        elif not question.reference_answers:
+                            question.reference_answers = reference
             applied.append(AppliedRow(
                 line=line, number=number, question_id=question.id,
                 created=not existing,

@@ -1,5 +1,145 @@
 import { expect, test } from '@playwright/test';
-import type { Project, ScanSession } from '../../src/api';
+import type { AutoGradeRecord, OcrRun, Project, ScanSession } from '../../src/api';
+
+function ocrRun(scanId: string, questionId: string, text: string, timestamp: string, validated = true): OcrRun {
+  return {
+    id: `${questionId}-${timestamp}`, scan_id: scanId, created_at: timestamp, completed_at: timestamp,
+    result: {
+      question_id: questionId, ocr_status: validated ? 'validated' : 'needs_review', recognized_text: text,
+      image_reference: [], confidence: null, auto_grading_allowed: validated, needs_human_review: !validated,
+      grading_status: validated ? 'ready' : 'blocked', attempts: [],
+    },
+    crops: [], attempt_crops: [],
+  };
+}
+
+test('retries failed Haiku grading and prefills an editable score for confirmation', async ({ page }) => {
+  const response = await page.request.post('/api/exams?sample=true');
+  expect(response.ok()).toBeTruthy();
+  const project: Project = await response.json();
+  const question = project.exam.questions[0];
+  const failed: AutoGradeRecord = {
+    id: 'failed-grade', question_id: question.id, method: 'ai', status: 'needs_review', score: null,
+    max_score: question.score, original_text: 'AI', reasoning: 'Haiku grading failed; manual review is required.',
+    verdict: '', rubric_breakdown: [], confidence: null, model: null, source_version: null,
+    created_at: new Date().toISOString(), error: 'invalid_response',
+  };
+  let scan: ScanSession = {
+    id: 'retry-scan', examination_id: project.exam.id, original_filename: 'retry.pdf', status: 'review',
+    pages: [], answers: [], subjective_crops: { [question.id]: ['crops/answer.png'] },
+    manual_scores: {}, manual_grades: {}, auto_grade_history: [failed], grade_history: [], errors: [],
+    total_score: 0, updated_at: '',
+    candidate: { candidate_id: null, external_id: null, display_name: '', source: 'unknown', status: 'unconfirmed', reviewed_by: null },
+  };
+  let retries = 0;
+  await page.route('**/api/exams', route => route.fulfill({ json: [project] }));
+  await page.route('**/api/scans', route => route.fulfill({ json: [scan] }));
+  await page.route('**/api/scans/retry-scan', route => route.fulfill({ json: scan }));
+  await page.route('**/api/scans/retry-scan/grades/automatic', route => route.fulfill({ json: scan.auto_grade_history }));
+  const started = '2025-01-01T00:00:00Z';
+  let runs = [ocrRun(scan.id, question.id, 'AI', started)];
+  let batchRequests = 0;
+  let gradeWrites = 0;
+  await page.route('**/api/scans/retry-scan/ocr', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: runs });
+    expect(route.request().method()).toBe('POST');
+    batchRequests += 1;
+    if (batchRequests === 1) {
+      runs = [ocrRun(scan.id, question.id, 'Unreadable', '2025-01-01T00:00:01Z', false), ...runs];
+      return route.fulfill({ status: 422, json: { detail: 'Another crop was unavailable' } });
+    }
+    const timestamp = '2025-01-01T00:00:02Z';
+    runs = [ocrRun(scan.id, question.id, 'AI', timestamp), ...runs];
+    scan.auto_grade_history!.push({
+      ...failed, id: `batch-grade-${batchRequests}`, score: 0, status: 'complete', error: null,
+      reasoning: 'Does not match the rubric.', created_at: timestamp,
+    });
+    return route.fulfill({ status: 201, json: [runs[0]] });
+  });
+  await page.route(`**/api/scans/retry-scan/grades/${question.id}`, route => {
+    expect(route.request().method()).toBe('PUT');
+    gradeWrites += 1;
+    const grade = route.request().postDataJSON();
+    expect(grade.score).toBe(1);
+    scan = { ...scan, manual_grades: { [question.id]: { ...grade, revision: 1 } }, total_score: grade.score };
+    return route.fulfill({ json: scan });
+  });
+  await page.route(`**/api/scans/retry-scan/grades/automatic/${question.id}`, route => {
+    expect(route.request().method()).toBe('POST');
+    retries += 1;
+    const completed: AutoGradeRecord = {
+      ...failed, id: 'completed-grade', status: 'complete', score: question.score,
+      reasoning: 'Matches the rubric.', verdict: 'correct', error: null, model: 'mock-haiku', confidence: 0,
+      rubric_breakdown: [{ criterion: 'Answer matches', score: question.score }],
+    };
+    scan = { ...scan, auto_grade_history: [failed, completed] };
+    return route.fulfill({ status: 201, json: completed });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Scans & grading' }).click();
+  await page.getByRole('button', { name: /retry\.pdf/ }).click();
+  const panel = page.locator('.auto-grade-result');
+  await expect(panel.getByText('Haiku error: invalid_response')).toBeVisible();
+  await expect(panel).not.toContainText('confidence n/a');
+  await expect(panel).not.toContainText('unversioned rubric');
+  await panel.getByRole('button', { name: 'Retry Haiku grading' }).click();
+  await expect(panel).toContainText(`Automatic grade: ${question.score} / ${question.score} · complete`);
+  await expect(panel).toContainText('Answer matches');
+  await expect(panel).toContainText('mock-haiku · confidence 0');
+  await expect(panel.getByRole('button', { name: 'Retry Haiku grading' })).toBeDisabled();
+  expect(retries).toBe(1);
+  const score = page.getByLabel(/^Score for question /);
+  const mark = page.getByRole('button', { name: 'OCR & Mark', exact: true });
+  await expect(score).toHaveValue(String(question.score));
+  await mark.click();
+  await expect(page.getByText('Another crop was unavailable')).toBeVisible();
+  await expect(page.getByText('Human review required. Automatic grading is blocked.')).toBeVisible();
+  await expect(score).toHaveValue('');
+  expect(batchRequests).toBe(1);
+
+  await mark.click();
+  await expect(score).toHaveValue('0');
+  expect(gradeWrites).toBe(0);
+  await score.fill('');
+  await mark.click();
+  await expect(mark).toBeEnabled();
+  await expect(score).toHaveValue('');
+  await score.fill('1');
+  await page.getByRole('button', { name: 'Save grading' }).click();
+  await expect(page.getByText('Total 1 pts')).toBeVisible();
+  expect(gradeWrites).toBe(1);
+  await mark.click();
+  await expect(mark).toBeEnabled();
+  await expect(score).toHaveValue('1');
+  expect(batchRequests).toBe(4);
+  expect(gradeWrites).toBe(1);
+});
+
+test('collapses finished examinations and lets users reopen them', async ({ page }) => {
+  const response = await page.request.post('/api/exams?sample=true');
+  expect(response.ok()).toBeTruthy();
+  const sample: Project = await response.json();
+  const draft = { ...sample, exam: { ...sample.exam, id: 'draft-exam', name: 'Draft exam', status: 'draft' } };
+  const ready = { ...sample, exam: { ...sample.exam, id: 'ready-exam', name: 'Ready exam', status: 'ready' } };
+  const finished = { ...sample, exam: { ...sample.exam, name: 'Finished exam', status: 'finished' } };
+  await page.route('**/api/exams', route => route.fulfill({ json: [finished, draft, ready] }));
+  await page.route(`**/api/exams/${finished.exam.id}`, route => route.fulfill({ json: finished }));
+  await page.goto('/');
+
+  const group = page.getByText('Finished examinations (1)', { exact: true });
+  const finishedExam = page.getByRole('button', { name: /^Finished exam \d+ questions/ });
+  await expect(page.getByRole('button', { name: /^Draft exam / })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Ready exam / })).toBeVisible();
+  await expect(group).toBeVisible();
+  await expect(finishedExam).toBeHidden();
+  await group.click();
+  await expect(finishedExam).toBeVisible();
+  await group.click();
+  await expect(finishedExam).toBeHidden();
+  await group.click();
+  await finishedExam.click();
+  await expect(page.getByRole('heading', { name: 'Finished exam', exact: true })).toBeVisible();
+});
 
 test('shows only scans for the selected examination', async ({ page }) => {
   const projects: Project[] = [];
@@ -24,7 +164,7 @@ test('shows only scans for the selected examination', async ({ page }) => {
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Scans & grading' }).click();
-  const exam = page.getByLabel('Examination', { exact: true });
+  const exam = page.getByRole('combobox', { name: 'Examination', exact: true });
   const scanA = page.getByRole('button', { name: /answers-0\.pdf/ });
   const scanB = page.getByRole('button', { name: /answers-1\.pdf/ });
   await expect(exam).toHaveValue(projects[0].exam.id);
@@ -98,7 +238,41 @@ test('reviews candidate identity from a QR match or handwritten fields', async (
   await page.route('**/api/exams', route => route.fulfill({ json: [project] }));
   await page.route('**/api/scans', route => route.fulfill({ json: [manualScan, qrScan] }));
   await page.route('**/api/scans/identity-manual', route => route.fulfill({ json: manualScan }));
+  await page.route('**/api/scans/identity-manual/grades/automatic', route => route.fulfill({ json: [] }));
   await page.route('**/api/scans/identity-qr', route => route.fulfill({ json: qrScan }));
+  let ocrRuns: OcrRun[] = [];
+  let failRecognition = false;
+  await page.route('**/api/scans/identity-qr/ocr**', route => route.fulfill({ json: [] }));
+  await page.route('**/api/scans/identity-qr/grades/automatic', route => route.fulfill({ json: [] }));
+  await page.route('**/api/scans/identity-manual/ocr**', route => {
+    if (route.request().method() === 'POST') {
+      if (failRecognition) return route.fulfill({ status: 503, json: { detail: 'OCR service unavailable' } });
+      const recognition = { recognized_text: `Recognized answer ${ocrRuns.length + 1}`, confidence: null };
+      const validated = ocrRuns.length === 0;
+      const timestamp = new Date().toISOString();
+      const run: OcrRun = {
+        id: `run-${ocrRuns.length}`, scan_id: manualScan.id, created_at: timestamp, completed_at: timestamp,
+        result: {
+          question_id: question.id, ocr_status: validated ? 'validated' : 'needs_review',
+          image_reference: ['crops/answer.png'], recognized_text: recognition.recognized_text, confidence: null,
+          auto_grading_allowed: validated, needs_human_review: !validated, grading_status: validated ? 'ready' : 'blocked',
+          attempts: [{
+            engine: 'mock', preprocessing: 'original', recognition, error: null, validation: validated ? 'accepted' : null,
+            semantic_validation: {
+              status: validated ? 'passed' : 'unavailable', verdict: validated ? 'valid' : null,
+              confidence: validated ? 0.96 : null, reason: validated ? 'Text is coherent.' : null,
+              anomalies: [], issues: [], error_code: validated ? null : 'timeout',
+              requested_at: timestamp, responded_at: timestamp,
+            },
+          }],
+        },
+        crops: [{ image_reference: 'crops/answer.png', page: 1, region_index: 1, blank_index: 1, recognition }], attempt_crops: [],
+      };
+      ocrRuns = [run, ...ocrRuns];
+      return route.fulfill({ status: 201, json: run });
+    }
+    return route.fulfill({ json: ocrRuns });
+  });
   await page.route('**/api/scans/identity-manual/candidate', route => {
     const candidate = route.request().postDataJSON();
     return route.fulfill({ json: { ...manualScan, candidate } });
@@ -126,6 +300,37 @@ test('reviews candidate identity from a QR match or handwritten fields', async (
   await expect(page.getByText('Identity confirmed manually.')).toBeVisible();
   await expect(page.getByLabel('Candidate ID')).toHaveValue('002');
   await expect(score).toHaveValue('1');
+
+  const ocr = page.getByRole('region', { name: /^OCR for question / });
+  const visibleTranscript = (text: string) => ocr.getByText(text, { exact: true }).filter({ visible: true });
+  await ocr.getByRole('button', { name: 'Run OCR', exact: true }).click();
+  await expect(visibleTranscript('Recognized answer 1')).toBeVisible();
+  await expect(ocr.getByText('Validated · 1 attempt(s)', { exact: true })).toBeVisible();
+  await expect(ocr.getByText('Attempt 1 · Jev valid', { exact: true })).toBeVisible();
+  await expect(score).toHaveValue('1');
+  await ocr.getByRole('button', { name: 'Reprocess OCR' }).click();
+  await expect(visibleTranscript('Recognized answer 2')).toBeVisible();
+  await expect(ocr.getByText('Human review required. Automatic grading is blocked.')).toBeVisible();
+  await ocr.getByText('Attempt 1 · Jev unavailable', { exact: true }).click();
+  await expect(ocr.getByText('Jev error: timeout', { exact: true })).toBeVisible();
+  await ocr.getByText('Attempt 1 · Jev unavailable', { exact: true }).click();
+  await expect(score).toHaveValue('1');
+  await ocr.getByText('Previous OCR runs (1)', { exact: true }).click();
+  await expect(visibleTranscript('Recognized answer 1')).toBeVisible();
+
+  failRecognition = true;
+  await ocr.getByRole('button', { name: 'Reprocess OCR' }).click();
+  await expect(ocr.getByRole('alert')).toHaveText('OCR service unavailable');
+  await expect(visibleTranscript('Recognized answer 2')).toBeVisible();
+  await ocr.getByRole('button', { name: 'Reload OCR history' }).click();
+  await expect(ocr.getByRole('alert')).toHaveCount(0);
+  await expect(score).toHaveValue('1');
+
+  await page.getByRole('button', { name: /qr\.pdf/ }).click();
+  await expect(ocr.getByText(/Recognized answer/)).toHaveCount(0);
+  await expect(ocr.getByRole('button', { name: 'Run OCR', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: /handwritten\.pdf/ }).click();
+  await expect(visibleTranscript('Recognized answer 2')).toBeVisible();
 });
 
 test('clears all questions only after confirmation and saves the empty examination', async ({ page }) => {

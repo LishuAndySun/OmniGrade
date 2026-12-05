@@ -6,10 +6,10 @@ from sqlalchemy import Column, MetaData, String, Table, Text, create_engine, del
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.engine import URL
 
-from .models import Project, ScanSession, Template
+from .models import Model
 
-Record = TypeVar('Record', Project, Template, ScanSession)
-Collection = Literal['exams', 'templates', 'scans']
+Record = TypeVar('Record', bound=Model)
+Collection = Literal['exams', 'templates', 'scans', 'ocr']
 schema = MetaData()
 records = Table(
     'records', schema,
@@ -25,7 +25,7 @@ class Store:
         self.engine = create_engine(URL.create('sqlite', database=str(path)))
         schema.create_all(self.engine)
 
-    def save(self, collection: Collection, key: str, record: Project | Template | ScanSession) -> None:
+    def save(self, collection: Collection, key: str, record: Model) -> None:
         values = dict(collection=collection, id=key, payload=record.model_dump_json(),
                       updated=datetime.now(timezone.utc).isoformat())
         statement = insert(records).values(**values)

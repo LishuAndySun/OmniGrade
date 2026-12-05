@@ -11,7 +11,7 @@ import pymupdf
 from omrkit.models.scan import FieldReading
 
 from .candidate_qr import identify_candidate, read_candidate_qr, sample_candidate_qr
-from .layout import build_layout
+from .layout import build_layout, pixel_bounds
 from .models import CandidateFieldCrop, CandidateQrCrop, Project, ScanAnswer, ScanPage, ScanSession, numbered_questions
 from .omr import DETECTION, ENGINE, read_fields
 from .registration import register_page
@@ -249,9 +249,7 @@ def process_scan(path: Path, original_filename: str, session_id: str, project: P
                 regions = element.get('blanks') or ([element['answer_area']] if 'answer_area' in element else [])
                 height, width = aligned.shape[:2]
                 for region_index, box in enumerate(regions, 1):
-                    x0, y0 = round(box['x'] * width), round(box['y'] * height)
-                    x1 = round((box['x'] + box['width']) * width)
-                    y1 = round((box['y'] + box['height']) * height)
+                    x0, y0, x1, y1 = pixel_bounds(box, width, height)
                     if x1 <= x0 or y1 <= y0:
                         continue
                     crop_path = crops_dir / f'{qid}-p{page_number}-r{region_index}.png'

@@ -37,6 +37,11 @@ export type Question = {
   height_mm: number;
   section_id: string | null;
   scoring?: ScoringPolicy | null;
+  rubric?: { criterion: string; points: number }[];
+  acceptable_answers?: string[];
+  knowledge_base_version?: string | null;
+  source_import_version?: string | null;
+  source_import_data?: Record<string, string>;
 };
 export type Candidate = { id: string; external_id: string; display_name: string };
 export type CandidateQRMode = 'none' | 'preprinted' | 'sticker';
@@ -75,10 +80,24 @@ export type Project = { exam: Exam; template: Template };
 export type ScanAnswer = { question_id: string; status: string; selected_options: string[]; confidence: number; raw: Record<string, number>; score: number | null };
 export type ScanPage = { page: number; status: string; matched_template_id: string | null; rotation: number; error: string | null };
 export type ManualGrade = { question_id: string; score: number; blank_scores: Record<number, number>; comment: string; graded_by: string; status: 'in_progress' | 'complete' | 'needs_review'; revision: number; updated_at: string };
+export type AutoGradeRecord = { id: string; question_id: string; method: 'deterministic' | 'ai' | 'manual'; status: 'complete' | 'manual_required' | 'needs_review' | 'blocked'; score: number | null; max_score: number; original_text: string; reasoning: string; verdict: string; rubric_breakdown: { criterion: string; score: number }[]; confidence: number | null; model: string | null; source_version: string | null; created_at: string; error: string | null };
 export type CandidateIdentity = { candidate_id: string | null; external_id: string | null; display_name: string; source: 'manual' | 'barcode' | 'qr' | 'unknown'; status: 'unconfirmed' | 'confirmed' | 'conflict' | 'unknown'; reviewed_by: string | null };
 export type CandidateFieldCrop = { field_id: string; label: string; page: number; file_key: string };
 export type CandidateQrCrop = { page: number; file_key: string; decoded: boolean };
-export type ScanSession = { id: string; examination_id: string; original_filename: string; original_path?: string; status: string; pages: ScanPage[]; answers: ScanAnswer[]; candidate_field_crops?: CandidateFieldCrop[]; candidate_qr_crops?: CandidateQrCrop[]; subjective_crops: Record<string, string[]>; manual_scores: Record<string, number>; manual_grades: Record<string, ManualGrade>; grade_history: { question_id: string; revision: number; score: number; blank_scores: Record<number, number>; comment: string; graded_by: string; saved_at: string }[]; candidate: CandidateIdentity; errors: string[]; total_score: number; updated_at: string };
+export type ScanSession = { id: string; examination_id: string; original_filename: string; original_path?: string; status: string; pages: ScanPage[]; answers: ScanAnswer[]; candidate_field_crops?: CandidateFieldCrop[]; candidate_qr_crops?: CandidateQrCrop[]; subjective_crops: Record<string, string[]>; manual_scores: Record<string, number>; manual_grades: Record<string, ManualGrade>; auto_grade_history?: AutoGradeRecord[]; grade_history: { question_id: string; revision: number; score: number; blank_scores: Record<number, number>; comment: string; graded_by: string; saved_at: string }[]; candidate: CandidateIdentity; errors: string[]; total_score: number; updated_at: string };
+export type OcrRecognition = { recognized_text: string; confidence: number | null };
+export type SemanticValidation = {
+  status: 'passed' | 'failed' | 'unavailable'; verdict: 'valid' | 'anomalous' | null;
+  confidence: number | null; reason: string | null; anomalies: string[]; issues: string[];
+  error_code: string | null; requested_at: string; responded_at: string;
+};
+export type OcrAttempt = { id?: string; engine: string; preprocessing: string; recognition: OcrRecognition | null; error: string | null; validation: 'accepted' | 'rejected' | null; semantic_validation?: SemanticValidation | null };
+export type OcrCropResult = { image_reference: string; page: number | null; region_index: number | null; blank_index: number; recognition: OcrRecognition };
+export type OcrRun = {
+  id: string; scan_id: string; created_at: string; completed_at: string | null;
+  result: { question_id: string; ocr_status: 'pending' | 'recognized' | 'validated' | 'needs_review'; image_reference: string[]; recognized_text: string | null; confidence: number | null; auto_grading_allowed: boolean; needs_human_review: boolean; grading_status: 'blocked' | 'ready'; attempts: OcrAttempt[] };
+  crops: OcrCropResult[]; attempt_crops: OcrCropResult[][];
+};
 export type Element = Placement & { element_id: string; label: string; type: string };
 export type Page = { page: number; width_mm: number; height_mm: number; elements: Element[]; content_bounds: Box };
 export type Metadata = { pages: Page[] };

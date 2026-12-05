@@ -14,7 +14,13 @@ from .answer_keys import AppliedRow, ImportProblem, example_answer_keys, import_
 from .candidate_qr import import_roster
 from .example import example
 from .layout import Layout, build_layout
-from .models import (Candidate, CandidateIdentity, Exam, GradeRevision, ManualGrade, Model, Project, Question, ScanSession, Template, new_id)
+from .haiku import HaikuClient, HaikuConfig, HaikuError, GradeResult
+from .models import (AutoGradeRecord, Candidate, CandidateIdentity, Exam, GradeRevision, ManualGrade, Model, Project, Question, ScanSession, Template, new_id)
+from .ocr.engine import OcrEngine
+from .ocr.exceptions import OcrInputError
+from .ocr.paddle_engine import PaddleOcrEngine
+from .ocr.jev import JevConfig, JevSemanticValidator
+from .ocr.service import OcrRun, OcrService, OcrSemanticValidator
 from .pdf import preview_page, render_pdf, render_sticker_pdf
 from .scanning import process_scan
 from .scoring import ScoringResult, evaluate
@@ -53,11 +59,157 @@ class AnswerKeyExample(Model):
     csv: str
 
 
-def create_app(db_path: Path) -> FastAPI:
+def create_app(db_path: Path, *, ocr_engine: OcrEngine | None = None,
+               semantic_validator: OcrSemanticValidator | None = None,
+               haiku_client: HaikuClient | None = None) -> FastAPI:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     store = Store(db_path)
     scan_root = db_path.parent / f'{db_path.stem}_scans'
     app = FastAPI(title='OmniGrade', version='1.0.0')
+    engine = ocr_engine if ocr_engine is not None else PaddleOcrEngine()
+    grader = haiku_client
+    if grader is None:
+        config_path = Path(os.environ.get('OMNIGRADE_HAIKU_CONFIG', 'backend/config/haiku.json'))
+        if config_path.is_file():
+            try:
+                grader = HaikuClient(HaikuConfig.from_file(config_path))
+            except (ValueError, OSError):
+                grader = None
+    ocr = OcrService(store, scan_root, engine, semantic_validator, grader)
+
+    @app.get('/api/jev/status')
+    def jev_status() -> dict[str, Any]:
+        return {'configured': semantic_validator is not None}
+
+    @app.get('/api/haiku/status')
+    def haiku_status() -> dict[str, Any]:
+        return {'configured': grader is not None}
+
+    @app.post('/api/jev/verify')
+    def verify_jev(payload: dict[str, Any]) -> dict[str, Any]:
+        nonlocal semantic_validator, ocr
+        if set(payload) != {'base_url', 'model', 'api_key', 'timeout'}:
+            raise HTTPException(422, 'Provide Base URL, model, API key, and timeout.')
+        try:
+            config = JevConfig.model_validate({
+                'base_url': payload['base_url'], 'model': payload['model'],
+                'timeout': payload['timeout'],
+            })
+            api_key = payload['api_key']
+            if not isinstance(api_key, str) or not api_key or any(ord(char) < 33 or ord(char) > 126 for char in api_key):
+                raise ValueError
+        except (ValueError, TypeError):
+            raise HTTPException(422, 'Invalid Jev connection settings or API key.') from None
+        validator = JevSemanticValidator(config, api_key=api_key)
+        result = validator.validate_ocr_semantics(
+            transcript='OmniGrade connection test: readable sample text.',
+        )
+        if result['status'] != 'passed':
+            messages = {
+                'timeout': 'Jev request timed out.', 'http_error': 'Jev returned an HTTP error; check the Base URL, model, and API key.',
+                'transport_error': 'Could not connect to Jev; check the Base URL and network.',
+                'invalid_response': 'Jev returned HTTP 200, but the response format was not recognized.' + (f" Diagnostic: {result['diagnostic']}" if result.get('diagnostic') else ''),
+                'provider_refusal': 'Jev refused or did not complete the verification response.',
+            }
+            raise HTTPException(502, messages.get(result['error_code'], 'Jev verification failed.'))
+        semantic_validator = validator
+        ocr = OcrService(store, scan_root, engine, semantic_validator, grader)
+        return {'configured': True, 'model': config.model, 'verified': True}
+
+    @app.post('/api/haiku/verify')
+    def verify_haiku(payload: dict[str, Any]) -> dict[str, Any]:
+        nonlocal grader, ocr
+        if set(payload) != {'base_url', 'model', 'api_key', 'timeout'}:
+            raise HTTPException(422, 'Provide Base URL, model, API key, and timeout.')
+        try:
+            config = HaikuConfig.model_validate({
+                'base_url': payload['base_url'], 'model': payload['model'],
+                'timeout': float(payload['timeout']), 'api_key_env': 'OMNIGRADE_HAIKU_API_KEY',
+            })
+            api_key = payload['api_key']
+            if not isinstance(api_key, str) or not api_key or any(ord(char) < 33 or ord(char) > 126 for char in api_key):
+                raise ValueError
+        except (ValueError, TypeError):
+            raise HTTPException(422, 'Invalid Haiku connection settings or API key.') from None
+        client = HaikuClient(config, api_key=api_key)
+        try:
+            client.grade(
+                'Connection check. Return a valid zero-score grading JSON object for question_id connection-check and maximum score 1.',
+                expected_question_id='connection-check', expected_max_score=1,
+            )
+        except HaikuError as error:
+            messages = {
+                'timeout': 'Haiku request timed out.',
+                'http_error': 'Haiku returned an HTTP error; check the Base URL, model, and API key.',
+                'transport_error': 'Could not connect to Haiku; check the Base URL and network.',
+                'invalid_response': 'Haiku responded, but its response did not match the required grading schema.',
+                'non_json_response': 'Haiku returned a non-JSON HTTP body; check the provider Base URL.',
+                'invalid_completion_envelope': 'Haiku returned an invalid ChatCompletions response envelope.',
+                'missing_grade_content': 'Haiku returned no grading content.',
+                'invalid_grade_json': 'Haiku returned grading content that could not be parsed as JSON.',
+                'invalid_grade_schema': 'Haiku grading JSON did not match the required fields and types.',
+                'truncated_completion': 'Haiku grading output was truncated; check the provider output limit.',
+                'missing_credentials': 'Haiku API key is missing.',
+                'question_id_mismatch': 'Haiku response did not match the connection check.',
+                'score_out_of_range': 'Haiku returned an invalid score in the connection check.',
+            }
+            raise HTTPException(502, messages.get(error.code, 'Haiku verification failed.')) from None
+        grader = client
+        ocr = OcrService(store, scan_root, engine, semantic_validator, grader)
+        return {'configured': True, 'model': config.model, 'verified': True}
+
+    @app.get('/api/ocr/status')
+    def ocr_status() -> dict[str, Any]:
+        if isinstance(engine, PaddleOcrEngine):
+            return engine.availability()
+        return {'available': True, 'engine': type(engine).__name__}
+
+    @app.get('/api/scans/{key}/ocr')
+    def ocr_history(key: str, question_id: str | None = None) -> list[OcrRun]:
+        get('scans', key, ScanSession)
+        return ocr.history(key, question_id)
+
+    @app.get('/api/scans/{key}/grades/automatic')
+    def automatic_grades(key: str) -> list[AutoGradeRecord]:
+        return get('scans', key, ScanSession).auto_grade_history
+
+    @app.post('/api/scans/{key}/grades/automatic/{question_id}', status_code=201)
+    def run_automatic_grade(key: str, question_id: str) -> AutoGradeRecord:
+        session = get('scans', key, ScanSession)
+        history = [record for record in session.auto_grade_history if record.question_id == question_id]
+        if history and history[-1].status == 'complete':
+            raise HTTPException(409, 'Automatic grading is already complete; review the saved result.')
+        if not history:
+            raise HTTPException(409, 'Run OCR and Jev validation before grading this answer.')
+        if question_id in session.manual_grades:
+            raise HTTPException(409, 'A teacher grade exists; automatic grading cannot replace it.')
+        latest_ocr = next(iter(ocr.history(key, question_id)), None)
+        if latest_ocr is None or not latest_ocr.result.auto_grading_allowed:
+            raise HTTPException(409, 'OCR semantic validation has not passed.')
+        question = next((item for item in get('exams', session.examination_id, Project).exam.questions
+                         if item.id == question_id), None)
+        if question is None:
+            raise HTTPException(404, 'Question not found.')
+        before = len(session.auto_grade_history)
+        if question.kind in ('single_choice', 'multiple_choice'):
+            raise HTTPException(409, 'Objective questions use deterministic grading.')
+        if grader is None:
+            raise HTTPException(503, 'Haiku is not configured.')
+        ocr._grade(session, question, latest_ocr)
+        return session.auto_grade_history[before]
+
+    @app.post('/api/scans/{key}/ocr', status_code=201)
+    def recognize_scan(key: str) -> list[OcrRun]:
+        session = get('scans', key, ScanSession)
+        return [recognize_question(key, question_id) for question_id in session.subjective_crops]
+
+    @app.post('/api/scans/{key}/ocr/{question_id}', status_code=201)
+    def recognize_question(key: str, question_id: str) -> OcrRun:
+        session = get('scans', key, ScanSession)
+        try:
+            return ocr.process(session, question_id)
+        except OcrInputError as error:
+            raise HTTPException(422, str(error)) from error
 
     def get(collection: Collection, key: str, model: type[Record]) -> Record:
         record = store.get(collection, key, model)

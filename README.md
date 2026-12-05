@@ -1,8 +1,8 @@
 # OmniGrade
 
-Phase 1 is a browser-based answer sheet generator. Create examinations, design printable A4 sheets, and export vector PDFs with matching layout metadata.
+OmniGrade creates printable answer sheets, scans completed sheets, and supports objective and written-answer grading. Examinations export as PDF, JSON, or a ZIP bundle with shared layout metadata.
 
-## Installation
+## Install and run
 
 Requires Python 3.11+ and Node.js 22.12+. From the repository root:
 
@@ -11,109 +11,107 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 npm ci
 npm run build
-.venv/bin/python -m uvicorn backend.api:local_app --factory --host 0.0.0.0 --port 8000
+.venv/bin/python -m uvicorn backend.api:local_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000>. SQLite initializes on first start. The default database is `omni.sqlite3` in the current directory. Set `OMNIGRADE_DB` to store it elsewhere. API documentation is available at `/docs`.
+Open <http://127.0.0.1:8000>. SQLite initializes on first start in `omni.sqlite3`; set `OMNIGRADE_DB` to choose another path. API documentation: `/docs`.
 
-For frontend development, keep the backend running on port 8000 and run `npm run dev` in another terminal. Vite proxies `/api` to the backend.
+For frontend development, keep the backend running and start `npm run dev` in another terminal. Vite proxies `/api` to port 8000.
 
-## Workflow
+## Create and print an examination
 
-1. Create an examination or load the bilingual practice example. Configure student fields, question groups, scores, and questions in **Examination editor**. Blank question numbers are assigned in display order, skipping numbers reserved by manual overrides. To remove every question from the current examination, select **Clear all questions** in **Questions**, confirm, and save the examination.
-2. Open **Answer sheet designer**. Choose an orientation, columns, margins, and spacing. Drag a block to move it, or select it and drag the corner handle to resize it. The placement panel also accepts exact page and percentage values. Reset a manual block to let the engine place it automatically. Automatic blocks flow around manual placements and continue onto subsequent pages. In **Candidate QR**, choose **Preprint ID, name and QR** to generate one complete answer sheet per roster entry, or choose **Paste a printed QR label** to reserve a label box on page 1 and export a separate multi-page QR label PDF. Import a roster with `ID,Name` columns, save the examination, and print all PDFs at 100% scale. The first mode prints visible candidate ID and name beside the QR. The second mode requires cutting and attaching one label to the marked box.
-   To add a candidate directly, enter **Student ID** and **Student Name** in **Candidate QR**, then select **Add candidate**. The entry joins the roster used for both preprinted sheets and QR label PDFs. Save the examination before scanning so OmniGrade can match the QR code to the roster.
-3. Use **Preview** to see the rendered PDF page. Set **Status** in **Examination editor** to **Draft**, **Ready**, or **Finished** and save. Ready and Finished saves validate the layout. Finished is a status marker and the exam remains editable. Save template settings to the library to reuse them across examinations.
-4. Export PDF, JSON, or the ZIP bundle. Print the PDF on A4 at **Actual size / 100%** with automatic scaling disabled to preserve physical dimensions.
-5. Open **Scans & grading** and choose the examination to see its scan files or import a PDF, PNG, JPEG, or TIFF scan. Switching examinations closes the open scan; saved grades are retained. Each import creates a separate scan session. Pages are registered against the selected examination's existing layout markers; objective responses are measured from its bubble coordinates, and written responses are saved as page-specific crops. Review uncertain or unconfigured responses, enter subjective scores, then save grading.
+1. Create an examination or load the practice example. Add student fields, question groups, scores, and questions in **Examination editor**. Use **Clear all questions** to remove every question.
+2. In **Answer sheet designer**, set page orientation and spacing, then move or resize blocks. Import a roster using `ID,Name` columns. Under **Candidate QR**, choose either preprinted IDs and names or separate QR labels. Save the examination before printing.
+3. Preview the sheet and set its status to **Draft**, **Ready**, or **Finished**. Ready and Finished exams validate the layout. Finished exams are grouped in a collapsed section on the examination list.
+4. Export the PDF, JSON, or ZIP bundle. Print A4 PDFs at **Actual size / 100%**, with automatic scaling disabled.
 
-Upload one candidate’s answer sheet per scan session. In preprint mode, split the exported PDF by candidate before uploading digital scans. QR codes contain a roster token, which OmniGrade resolves to the candidate ID and name saved with the examination. Open a scan in **Scans & grading → Candidate identity**. A matched QR displays the roster name and ID automatically. Use **Correct identity** to override a match. For sheets without a QR or with a missing, unknown, or conflicting code, the panel shows crops of the handwritten fields. Enter the name and candidate ID, then select **Confirm identity**. For older scans without field crops, use the saved page previews or download the original scan.
+## Scan and grade
 
-The QR is read from the original upload, not from the 8 px/mm registered page, because blur from printing and scanning leaves too few pixels per QR module at that scale. `QR readout` in **Candidate identity** shows the sampled QR crop for each page and whether it decoded, so an unreadable label is visible rather than silently guessed. The crop is also recorded in the scan `audit.json` and served as `candidate_qr_crops` in the scan session. An unreadable QR always keeps the identity `unconfirmed`; OmniGrade never assigns a candidate without a successful decode. Scans at 200 DPI or higher read reliably even with moderate blur, and 150 DPI works with sharp output; scan at 300 DPI for best results.
+Open **Scans & grading**, select an examination, and import one candidate's PDF, PNG, JPEG, or TIFF answer sheet per scan session. Pages are matched to the selected exam's layout. Objective answers are read from existing bubble coordinates; written answers are saved as crops. Review uncertain responses and save manual scores as needed.
 
-Scan sessions and their scores are stored in the existing SQLite records collection. Original uploads, registered pages, and crops are kept beside the database in an `<database>_scans` directory. Image and PDF uploads are limited to 80 MB. For reliable registration, scan the unchanged A4 answer sheet at 100% scale with all four printed corner markers visible. Registration checks corner position, solid fill, and expected marker size before reading objective answers. A clearly marked set on a multiple-choice question is scored using its configured rules. Multiple marks on a single-choice question and picks with insufficient separation remain for review.
+Click **OCR & Mark** to process the selected scan's written answers through OCR, Jev validation, and grading. Eligible subjective answers are graded by Haiku; objective answers use deterministic scoring. Successful automatic scores appear in editable **Score** fields. Review or edit them, then choose **Save grading** to confirm. A saved teacher grade is not replaced by later automatic grading. Use **Retry Haiku grading** for an eligible failed attempt.
 
-Objective bubble detection uses the published [OMRKit 2.3.1](https://github.com/duhanguler/omr/tree/v2.3.1) hybrid detector (MIT, Duhan Guler and OMRKit Contributors). It reads the existing OmniGrade bubble centers and radii after page registration.
+Upload one candidate per scan. Preprinted multi-candidate PDFs must be split before scanning. A decoded QR identifies a roster entry; use **Correct identity** to change it. If the QR is missing or unreadable, confirm the handwritten identity manually. OmniGrade never guesses an identity from an unreadable QR. The **QR readout** shows sampled crops and decode status.
 
-To capture a local OMR audit, run `python -m tools.audit_omr --image <scan> --exam-id <id> --output <new-directory>`. The capture preserves the source image, marks the detected corners and sampled bubble regions, and records the detector version, per-option fill ratio, darkness, ink density, combined score, and review reasons. After updating the backend, install the current requirements and restart Uvicorn before importing the original file again. Existing sessions keep their saved recognition and grades.
+For reliable registration, scan the unchanged A4 sheet at 100% with all four corner markers visible. Scan at 300 DPI when possible; 200 DPI or higher is recommended for QR decoding. Uploads are limited to 80 MB. Scan data and crops are stored beside the database in `<database>_scans`.
 
-## Importing answer keys
+## Import answer keys
 
-In **Examination editor → Questions**, choose **Import answer key CSV** to create questions and set answer keys in one import. **Example CSV** includes placeholder answers for the current choice questions, or sample rows that create questions if the exam has no choice questions. Replace the placeholders with the real key. The checked-in [answer-key.all-formats.csv](examples/answer-key.all-formats.csv) covers every supported row format, and [answer-key.example.csv](examples/answer-key.example.csv) matches the built-in practice exam.
+In **Examination editor → Questions**, choose **Import answer key CSV**. **Example CSV** provides sample rows; replace placeholder answers before applying. See [answer-key.all-formats.csv](examples/answer-key.all-formats.csv) and [answer-key.example.csv](examples/answer-key.example.csv).
 
-The file must be UTF-8 CSV with a question-number column (`question`, `题号`, `number`, or a supported alias) and an answer column (`answer`, `答案`, or a supported alias). Columns may be reordered. Optional `kind`, `score`, `blanks`, and `title` columns can appear in any order; subjective-only imports may omit `answer` when `kind` is present. A trailing dot after the question number is ignored. Quote fields that contain a comma or double quote.
+CSV must be UTF-8 and include a question number (`question`, `题号`, `number`, or alias) and, for objective rows, an answer (`answer`, `答案`, or alias). Column order is flexible. Optional columns: `kind`, `score`, `blanks`, and `title`. Subjective-only imports may omit `answer` when `kind` is supplied. Quote fields containing commas or double quotes.
 
-| Column | Meaning |
+| Column | Use |
 | --- | --- |
-| `question` | Displayed question number. Missing numbers are created, existing numbers are updated. |
-| `answer` | Exact option label(s) for choice questions. One label for single choice; `\|`, `,`, `;`, `/`, `、`, or a space separate multiple-choice labels. Extra unnamed columns also carry answers (`11,A,C`). For subjective questions the same column carries the reference answer(s) the marker should compare against, joined with `\|` for one entry per blank. |
-| `kind` | `single_choice`, `multiple_choice`, `fill_blank`, `short_answer`, `written`, or the Chinese equivalents `单选`/`多选`/`填空`/`简答`/`综合`. Optional for choice rows, inferred from the answer. |
-| `score` | Maximum score, 0–10000. New questions default to 1 point. |
-| `blanks` | Number of scoreable blanks, 1–20, for fill-in questions only. |
-| `title` | Prompt shown in the grading workspace, up to 400 characters. Prompts only — never the answer. |
+| `question` | Displayed question number; creates or updates a question. |
+| `answer` | Objective answer labels, or subjective reference answer(s). Multiple-choice labels may be separated by `|`, comma, semicolon, slash, `、`, or space. Extra columns can hold additional labels, e.g. `11,A,C`. |
+| `kind` | `single_choice`, `multiple_choice`, `fill_blank`, `short_answer`, `written`; Chinese aliases are supported. Optional for objective rows. |
+| `score` | Maximum score (0–10000); new questions default to 1. |
+| `blanks` | Number of fill-in blanks (1–20). |
+| `title` | Question prompt (up to 400 characters). |
 
-Objective rows fill in the answer. For a new number, one label creates a single-choice question, several labels create a multiple-choice question, and `Y`/`N` creates a yes/no question. Letter options default to `A–D` and extend up to the highest answer label, up to `L`. Custom option labels can only be imported onto existing questions. A `score` below an existing multiple-choice award is rejected so saved scoring rules stay valid.
+For subjective rows, specify `kind` and use `answer` for reference text. For fill-in questions, `|` separates answers by blank. Reference answers are shown during grading; they do not automatically award points. Existing question types and scoring rules are preserved. A question can be retyped only if it has no answer key or scoring rules. Preview the import, choose **Apply to draft**, then save.
 
-Subjective rows name the type in `kind` and put the expected answer in `answer`, for example `11,A|B|C,fill_blank,6,3,Write one answer in each blank`. The `answer` cell is optional; leave it blank when the question has no fixed answer. For fill-in questions the `|` separator gives one entry per blank, so a three-blank question accepts at most three entries and a comma inside an answer needs no escaping because `,` is not a separator for subjective rows. Short-answer and written questions store a single reference answer or marking guide; longer text may be quoted, for example `12,"Photosynthesis converts light into chemical energy",short_answer,10,,Answer in two or three sentences`. These reference answers are shown to the marker during manual grading and never score anything automatically. Fill-in questions also carry `blanks`; short-answer and written questions carry `score` and `title`. Subjective rows update the score, blank count, prompt, and reference answers of an existing question of the same type; they never clear an existing answer key. A `kind` that differs from an existing question retypes it only while that question has no answer key and no scoring rules yet, so `1,B,multiple_choice` can turn a blank placeholder into a scored question; once a key exists, clear it first. Retyping to a choice type needs an answer in the row.
+### Version 2 CSV and automatic grading
 
-The preview lists each applied row, whether it creates or updates a question, the resulting options or blank count, points, and the key or reference answers. It lists rejected rows by CSV line number. Select **Apply to draft** to apply the valid rows, then **Save draft** to persist the examination. Existing question types, options, and scoring rules are preserved. When a multiple-choice question has no policy, the exact answer set earns full points and all other responses earn zero. Imported keys do not rescore existing scan sessions.
+Version 2 declares `schema_version=2` on every row and requires a stable `question_id`. Optional grading columns include `reference_answer`, `rubric` (JSON array of criteria and points), and pipe-separated `acceptable_answers`.
 
-## Multiple-choice scoring
-
-In **Examination editor**, enable **Custom multiple-choice scoring** on a multiple-choice question. Select the correct options, set the default score, then edit and reorder rules. Each rule must have at least one condition. Option renames carry the answer key forward, removed options leave the key, and switching question type clears the policy.
-
-The optional `question.scoring` object is saved with the exam. For a question worth 3 points with an answer key of A, B, and C, use this policy:
-
-```json
-{
-	"correct_options": ["A", "B", "C"],
-	"default_score": 0,
-	"rules": [
-		{ "score": 3, "conditions": [{ "variable": "is_exact_match", "operator": "==", "value": true }] },
-		{ "score": 1.5, "conditions": [
-			{ "variable": "correct_selected_count", "operator": ">=", "value": 1 },
-			{ "variable": "incorrect_selected_count", "operator": "==", "value": 0 }
-		] }
-	]
-}
+```csv
+schema_version,question,question_id,kind,score,reference_answer,rubric,acceptable_answers
+2,1,Q001,short_answer,4,"Photosynthesis stores light energy","[{""criterion"":""Explains energy storage"",""points"":4}]",Stores solar energy
 ```
 
-- `correct_selected_count`, `incorrect_selected_count`, `correct_option_count`, and `selected_option_count` accept nonnegative integer values and `==`, `!=`, `>`, `>=`, `<`, or `<=`.
-- `is_exact_match` and `is_blank` accept Boolean values and `==` or `!=`. `is_blank` is true for an empty selection.
-- The evaluator deduplicates selections and compares labels exactly, including case. A submitted label outside the key counts as incorrect, including an unknown label. The key must contain at least one unique label from the question's options.
-- All conditions in a rule must pass (**AND**). The first matching rule wins, so place full credit before a partial-credit rule that can also match the full answer. With the policy above, `ABC` earns 3, `AB`, `AC`, `A`, and `BC` earn 1.5, and `ABD`, `AD`, `D`, and empty earn 0.
-- The default applies when no rule matches, including an empty rules list. Every award and the default must fall between 0 and the question's maximum, inclusive.
+Legacy CSV remains supported. Legacy subjective questions remain available for manual grading. New subjective questions use Haiku when reference answers and rubric points cover the maximum score; otherwise only that question requires manual grading. Objective questions continue through deterministic scoring. Automatic results are recorded without overwriting teacher grades.
 
-For a saved exam, send `POST /api/exams/{exam_id}/questions/{question_id}/score` with `{"selected_options":["A","B"]}`. The response is `{"score":1.5,"matched_rule_index":1}`. The index is zero-based and is `null` for the default award. Backend callers can use the same `backend.scoring.evaluate` function for selections from any source. Legacy questions load with an absent or null policy and the endpoint returns HTTP 409 for them. Scoring policies are independent of printable PDF and layout metadata exports.
+Configure Jev and Haiku independently in **Settings → AI provider connections**. Each uses an OpenAI-compatible Base URL, model, and API key. Choose **Use Jev settings for both** to share one provider configuration. Keys are held in backend memory and are not saved or returned to the frontend; restart clears the connection settings.
 
-## Single-choice answer keys
+Haiku can also be configured with `backend/config/haiku.json` or `OMNIGRADE_HAIKU_CONFIG`. Put only the environment variable name in `api_key_env`; supply the key through that environment variable. Without Haiku configuration, subjective responses require manual grading.
 
-Single-choice questions use an optional `answer_key` referencing one stable option ID. `option_ids` aligns by position with `options`; IDs are retained when an option is renamed or reordered. Existing questions without IDs or a key remain valid and editable. For example:
+## Scoring and answer keys
 
-```json
-{
-	"options": ["A", "B", "C"],
-	"option_ids": ["choice-1", "choice-2", "choice-3"],
-	"answer_key": { "correct_option_id": "choice-2" }
-}
+Multiple-choice questions can use **Custom multiple-choice scoring**. Configure the answer key, default score, and ordered rules. Conditions within a rule use AND; the first matching rule wins. Scores must be between zero and the question maximum. Supported variables are `correct_selected_count`, `incorrect_selected_count`, `correct_option_count`, `selected_option_count`, `is_exact_match`, and `is_blank`.
+
+The optional `question.scoring` object stores the policy. Evaluate a saved question with:
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/exams/EXAM_ID/questions/QUESTION_ID/score \
+  -H 'Content-Type: application/json' \
+  -d '{"selected_options":["A","B"]}'
 ```
 
-A correct submitted option earns the question's full maximum score; an incorrect or blank response earns zero. A question without a configured key returns HTTP 409 with a configuration message instead of being treated as an incorrect response. Key references to missing options and keys on incompatible question types are rejected during validation. The existing `scoring.correct_options` format and multiple-choice rule behavior are unchanged. Answer keys are exam question data, so layout templates do not replace them; exam copies retain the question data.
+Single-choice questions may store an `answer_key` referencing a stable option ID. Renaming or reordering options retains IDs. A correct answer earns the maximum; an incorrect or blank answer earns zero. Missing keys return HTTP 409.
 
-## Layout metadata v1
+## Optional OCR model (Apple Silicon)
 
-An export bundle computes the PDF and JSON from the same layout. The JSON includes `version`, `coordinate_system`, `examination_id`, `template_id`, `paper`, `orientation`, and `pages`.
+OCR uses PaddleOCR-VL with MLX Metal on Apple Silicon. The tested runtime is Python 3.13.16, mlx-vlm 0.8.3, mlx and mlx-metal 0.32.5, and transformers 5.26.0. Install the pinned runtime and explicitly download the model:
 
-- Each page has a one-based `page`, `width_mm`, `height_mm`, `content_bounds`, `registration_markers`, and `elements`.
-- Rectangles use normalized `x`, `y`, `width`, and `height`. The origin is the top left. The x-axis points right and the y-axis points down. Multiply horizontal values by the page width and vertical values by the page height to recover physical units.
-- Every page has four filled 4 mm registration squares, each offset 6 mm from its adjacent edges. Marker IDs identify their corners.
-- Elements carry a stable `element_id` prefixed with `question:`, `field:`, or `section:`. Question entries also carry `number` and `score`. Choice entries provide `options` and labeled `bubbles`. Fill-in entries provide `blanks`. Student fields and writing blocks provide `answer_area`.
+```sh
+.venv/bin/python -m pip install -r requirements-ocr.lock
+.venv/bin/hf download PaddlePaddle/PaddleOCR-VL-1.6 --revision 132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd --include '*.json' '*.safetensors' '*.model' '*.jinja'
+```
 
-## Architecture
+Requests use local assets and never download models. Set `OMNIGRADE_OCR_MODEL_PATH` to an existing model snapshot to override the default cache location. `OMNIGRADE_OCR_MAX_TOKENS` sets the generation limit (1–4096; default 1024). `HF_HUB_CACHE` and `HF_HOME` are supported.
 
-React and Radix Themes provide the editor. FastAPI exposes exam, template, layout, preview, and export endpoints. Pydantic validates examination and template records, and SQLAlchemy stores them as structured JSON in SQLite. Question records carry content and sizing preferences. Template records carry manual page placements. The layout engine computes their printable geometry in millimeters. ReportLab renders the vector PDF and PyMuPDF rasterizes the PDF for the live preview. PyMuPDF is available under AGPL or a commercial license. Review its terms before redistributing or hosting OmniGrade.
+The model and virtual environment used 3.101 GB in the tested setup. See [OCR architecture report](docs/ocr-architecture.md) for implementation details and limitations. This adapter requires Metal; core scanning and manual grading still work without it.
 
-## Verification and examples
+Check status and run OCR through the API:
+
+```sh
+curl http://127.0.0.1:8000/api/ocr/status
+curl -X POST http://127.0.0.1:8000/api/scans/SCAN_ID/ocr/QUESTION_ID
+curl -X POST http://127.0.0.1:8000/api/scans/SCAN_ID/ocr
+curl http://127.0.0.1:8000/api/scans/SCAN_ID/ocr
+```
+
+OCR retains each run, image reference, and attempt. Jev checks recognition reliability, not answer correctness or quality. An anomalous verdict triggers another OCR attempt, up to four total. Jev failures or exhausted retries block automatic grading and require review. Configure Jev under **Settings**; credentials remain in memory until backend restart. The client uses Bearer authentication and validates strict JSON responses. For Kouri AI, use `https://api.kourichat.com/v1` or `https://api.kouri.chat/v1`.
+
+Run a local OMR audit with `python -m tools.audit_omr --image <scan> --exam-id <id> --output <new-directory>`. It saves the source, detected corners, sampled bubbles, detector version, and review metrics. The detector is [OMRKit 2.3.1](https://github.com/duhanguler/omr/tree/v2.3.1) (MIT).
+
+## Layout metadata
+
+PDF and JSON exports share one layout. Metadata v1 includes examination and template IDs, page dimensions, registration markers, and elements. Rectangles use normalized coordinates from the top-left origin, with x increasing right and y increasing down. Question, field, and section elements have stable IDs. See [OCR architecture report](docs/ocr-architecture.md) for scan processing details.
+
+## Development and verification
 
 ```sh
 .venv/bin/python -m pytest -q
@@ -123,16 +121,10 @@ npm run test:e2e
 .venv/bin/python -m backend.example
 ```
 
-The practice example has 10 single-choice questions, 5 multiple-choice questions, 3 fill-in questions, and 2 written questions. The generated [examination](examples/practice.exam.json), [PDF](examples/practice.pdf), and [metadata](examples/practice.layout.json) are included.
+The practice example contains 10 single-choice, 5 multiple-choice, 3 fill-in, and 2 written questions. Files: [exam](examples/practice.exam.json), [PDF](examples/practice.pdf), and [layout metadata](examples/practice.layout.json). Screenshots: [desktop](examples/designer-desktop.png) and [mobile](examples/designer-mobile.png). Set `OMNIGRADE_SCREENSHOTS=1` to regenerate screenshots in browser tests.
 
-See the designer on [desktop](examples/designer-desktop.png) and [mobile](examples/designer-mobile.png). Set `OMNIGRADE_SCREENSHOTS=1` when running browser tests to regenerate the images.
+## Architecture and limitations
 
-## Known limitations
+React and Radix Themes provide the UI; FastAPI serves the API. Pydantic validates records, SQLAlchemy stores them in SQLite, ReportLab renders vector PDFs, and PyMuPDF renders previews. PyMuPDF is AGPL or commercially licensed; review its terms before redistribution or hosting.
 
-- This release runs as a local single-user workspace. It has no authentication or simultaneous editing support.
-- Scan registration currently expects the pages and orientation of the selected examination. It does not automatically classify an unknown template or detect arbitrary page rotations. Pages without four detectable corner markers, and pages beyond the selected layout, are left unmatched for review.
-- OMR compares each bubble with its local background and uses confidence thresholds for review. Scan quality, pen/pencil type, skew, shadows, and marks outside bubble interiors can require manual review; this first release is not a validated high-stakes scoring system.
-- Multi-page files are matched in page order. Cross-page question continuation and identity matching from student fields are not automatic; review the session before accepting scores.
-- Manual placements use element IDs. Applying a template to an unrelated exam reuses its page settings and any placements with matching IDs. Other blocks use automatic layout.
-- A block must fit on one page. If a manual move or resize produces an invalid layout, the designer shows a validation error and keeps the last successful preview until the placement is corrected or reset.
-- The embedded font covers common Chinese glyphs. Rare characters outside its coverage may require a different font.
+This is a local, single-user workspace without authentication or simultaneous editing. Scans must match the selected exam's page order and orientation; arbitrary rotation and unknown templates are not detected automatically. Missing corner markers, uncertain bubbles, and questionable scan quality require review. Cross-page question continuation and identity matching from handwritten fields are not automatic. Manual placements are tied to element IDs. Rare Chinese characters may be outside the embedded font's coverage.

@@ -39,8 +39,15 @@ section { border-top: 1px solid var(--line); padding: 15px 0 20px; }
 .record-link svg { flex: none; color: #287154; }
 .record-link:hover { text-decoration: underline; }
 .record-link small { display: block; font-size: 12px; color: var(--quiet); }
+.finished-exams > summary { padding: 12px 4px; border-bottom: 1px solid var(--line); cursor: pointer; font-weight: 600; }
 .badge { text-transform: capitalize; font-size: 12px; color: #315d4d; background: #e1eee7; padding: 2px 6px; border-radius: 4px; }
 .editor-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 30px; }
+.jev-settings { max-width: 680px; }
+.jev-settings > .muted { margin: 0 0 18px; line-height: 1.5; }
+.jev-form { display: grid; gap: 4px; }
+.jev-form .field { margin-bottom: 10px; }
+.jev-form > button { justify-self: start; }
+.jev-state { margin-top: 12px; color: #236344; font-size: 13px; }
 .field { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13px; font-weight: 600; min-width: 0; }
 .field:has([type='checkbox']) { display: flex; align-items: center; flex-direction: row-reverse; justify-content: flex-end; gap: 8px; }
 input, textarea, select { color: var(--ink); min-width: 0; max-width: 100%; border: 1px solid #bfcfc6; background: var(--paper); border-radius: 5px; font: 400 14px var(--default-font-family); padding: 6px 8px; min-height: 34px; }

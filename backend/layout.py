@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from io import BytesIO
 from typing import Any
@@ -11,6 +12,11 @@ from .models import Project, Question, numbered_questions
 PT = 72 / 25.4
 CHINESE_FONT = 'OmniGradeCJK'
 pdfmetrics.registerFont(TTFont(CHINESE_FONT, BytesIO(pymupdf.Font('china-s').buffer)))
+
+
+def pixel_bounds(box: Mapping[str, float], width: int, height: int) -> tuple[int, int, int, int]:
+    return (round(box['x'] * width), round(box['y'] * height),
+            round((box['x'] + box['width']) * width), round((box['y'] + box['height']) * height))
 
 
 def font(text: str) -> str:
